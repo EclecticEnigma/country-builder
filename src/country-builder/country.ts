@@ -30,7 +30,7 @@ export interface City {
   founded: string;
   motto: string;
   facts: string;
-  /** Who made the city (a student's name, when cities come from several players). */
+  /** Who made the city (a player's name, when cities come from several players). */
   author: string;
   /** How far up (-1) or down (1) the island sits in the country view's line. */
   lift: number;
@@ -231,43 +231,4 @@ export function readCountryFile(text: string): { country: Country; islands: Isla
 
 export function fileNameOf(c: Country): string {
   return `${c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'my-country'}.country.json`;
-}
-
-// ── the city file: one player's city, carried to the country's keeper ────
-
-export const CITY_KIND = 'country-builder-city';
-
-export interface CityFile {
-  kind: typeof CITY_KIND;
-  version: 1;
-  saved: string;
-  /** The country the city was made for (only shown, never trusted). */
-  country: string;
-  city: City;
-  island: IslandOut;
-}
-
-export function cityFile(countryName: string, city: City, island: IslandOut, now = new Date()): CityFile {
-  return { kind: CITY_KIND, version: 1, saved: now.toISOString(), country: countryName, city, island };
-}
-
-/** A city file read back. Throws a reason if it is not one. */
-export function readCityFile(text: string): { country: string; city: City; island: IslandOut } {
-  let data: any;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    throw new Error('That file is not a city file.');
-  }
-  if (data?.kind === FILE_KIND) throw new Error('That is a whole country file. Open it with "Open a country file".');
-  if (!data || data.kind !== CITY_KIND) throw new Error('That file is not a city file.');
-  if (data.version !== 1) throw new Error('That city file comes from a newer version of the game.');
-  const i = data.island;
-  if (!i || typeof i.code !== 'string' || i.code.length >= 200_000) throw new Error('That city file has no island in it.');
-  const city = cleanCountry({ cities: [data.city] }).cities[0]!;
-  return { country: str(data.country, 60), city, island: { id: str(i.id, 60) || city.town, name: str(i.name, 60) || city.name, code: i.code } };
-}
-
-export function cityFileName(c: City): string {
-  return `${c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'my-city'}.city.json`;
 }

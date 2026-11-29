@@ -1562,7 +1562,7 @@
   overscroll-behavior: contain;
 }
 
-/* Country Builder: the stick that slides the map on a touch screen (like fly mode's, ./fly.ts), bottom right above the tray */
+/* Country Builder: the stick that slides the map (touch or mouse; like fly mode's, ./fly.ts), bottom right above the tray */
 .lc-pan-stick {
   position: absolute;
   right: calc(18px + env(safe-area-inset-right));
@@ -1575,6 +1575,7 @@
   background: color-mix(in srgb, var(--lc-card) 40%, transparent);
   opacity: 0.6;
   touch-action: none;
+  cursor: grab;
 }
 .lc-pan-stick[hidden] {
   display: none;

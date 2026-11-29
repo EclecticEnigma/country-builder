@@ -16,8 +16,6 @@ import { call, fingerprint, loadLink, saveLink, type Link } from './online';
 import { cleanJoinCode } from './shared';
 import {
   blankCountry,
-  cityFile,
-  cityFileName,
   cleanCountry,
   countryFile,
   dateText,
@@ -27,7 +25,6 @@ import {
   loadCountry,
   newId,
   PATTERNS,
-  readCityFile,
   readCountryFile,
   saveCountry,
   SYMBOLS,
@@ -438,47 +435,6 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
       host.toast((e as Error).message);
     }
   });
-  // City files: one player's city, carried to the country's keeper without the internet.
-  const cityIn = el('input', { attrs: { type: 'file', accept: '.json,application/json', hidden: '' } });
-  cityIn.addEventListener('change', async () => {
-    const f = cityIn.files?.[0];
-    cityIn.value = '';
-    if (!f) return;
-    try {
-      const read = readCityFile(await f.text());
-      const ids = await host.importIslands([read.island]);
-      const city = { ...read.city, town: ids[read.island.id] ?? '' };
-      const at = country.cities.findIndex((c) => c.id === city.id);
-      // The same city sent again (built on since): it takes its old place.
-      if (at >= 0 && !link) country.cities[at] = { ...city, lift: country.cities[at]!.lift };
-      else country.cities.push(city);
-      if (!country.capital) country.capital = city.id;
-      changed();
-      if (link) void shareCity(city);
-      host.toast(`${city.name}${city.author ? ` by ${city.author}` : ''} is in ${country.name} now.`);
-      show('save');
-    } catch (e) {
-      host.toast((e as Error).message);
-    }
-  });
-  const sendCity = async (city: City): Promise<void> => {
-    const island = (await host.islands()).find((i) => i.id === city.town);
-    if (!island) return host.toast(`${city.name}’s island is not on this device.`);
-    saveFile(new File([JSON.stringify(cityFile(country.name, city, { id: island.id, name: island.name, code: island.code }))], cityFileName(city), { type: 'application/json' }));
-  };
-  const cityCard = (): HTMLElement => {
-    const own = country.cities.filter((c) => c.town && mine(c));
-    const pick = el('select', { class: 'cb-input', attrs: { 'aria-label': 'Which city' } });
-    for (const c of own) pick.append(el('option', { text: c.name, attrs: { value: c.id } }));
-    return el('div', { class: 'cb-card' }, [
-      el('h3', { text: 'Pass cities around (no internet needed)' }),
-      el('p', { class: 'cb-muted', text: 'Students open the teacher’s country file, add their city, and send back just their city as a small file. The teacher adds it with “Add a city file”.' }),
-      el('div', { class: 'cb-row' }, [
-        ...(own.length ? [pick, button('Download city file', () => void sendCity(own.find((c) => c.id === pick.value) ?? own[0]!))] : [el('span', { class: 'cb-muted', text: 'Add a city first to send one.' })]),
-      ]),
-      el('div', { class: 'cb-row' }, [button('Add a city file', () => cityIn.click()), cityIn]),
-    ]);
-  };
   const saveTab = (): HTMLElement[] => [
     el('p', { class: 'cb-note', text: `Saving keeps everything about ${country.name}: its facts, flag, holidays, cities, and the islands they stand on. Your country is also kept on this device by itself.` }),
     el('div', { class: 'cb-card' }, [
@@ -491,7 +447,6 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
       el('p', { class: 'cb-muted', text: 'Brings back a country you saved, on this or another computer.' }),
       el('div', { class: 'cb-row' }, [button('Open a country file', () => fileIn.click()), fileIn]),
     ]),
-    cityCard(),
   ];
 
   // ── sharing online ───────────────────────────────────────────────────
@@ -609,7 +564,7 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
       const joinIn = el('input', { class: 'cb-input cb-code-in', attrs: { type: 'text', maxlength: '8', placeholder: 'ABC234', 'aria-label': 'Join code', autocapitalize: 'characters', spellcheck: 'false' } });
       const join = async (): Promise<void> => {
         const code = cleanJoinCode(joinIn.value);
-        if (code.length < 4) return host.toast('Type the join code your teacher gave you.');
+        if (code.length < 4) return host.toast('Type the join code from the country’s admin.');
         try {
           const data = await call({ action: 'get', code, have: {} });
           ask(`Join ${data?.country?.name ?? 'this country'}? It takes the place of ${country.name} on this device. (Download ${country.name} from Save first to keep it.)`, 'Join', () => {
@@ -647,15 +602,15 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
         }
       };
       return [
-        el('p', { class: 'cb-note', text: 'Share your country online so the class can add their cities to it. No accounts: everyone types the join code. Only the admin PIN changes the country’s facts, holidays and arrangement, or removes a city.' }),
+        el('p', { class: 'cb-note', text: 'Share your country online so others can add their cities to it. No accounts: everyone types the join code. Only the admin PIN changes the country’s facts, holidays and arrangement, or removes a city.' }),
         el('div', { class: 'cb-card' }, [
           el('h3', { text: 'Share my country' }),
-          el('p', { class: 'cb-muted', text: `Puts ${country.name} online. You get a join code for the class and a secret admin PIN for you.` }),
+          el('p', { class: 'cb-muted', text: `Puts ${country.name} online. You get a join code to give others and a secret admin PIN for you, the country’s admin.` }),
           el('div', { class: 'cb-row' }, [button('Share it online', () => void share(), true)]),
         ]),
         el('div', { class: 'cb-card' }, [
           el('h3', { text: 'Join a country' }),
-          el('p', { class: 'cb-muted', text: 'Type the join code your teacher gave you, then add your own city.' }),
+          el('p', { class: 'cb-muted', text: 'Type the join code from the country’s admin, then add your own city.' }),
           el('div', { class: 'cb-row' }, [joinIn, button('Join', () => void join(), true)]),
         ]),
       ];
@@ -677,7 +632,7 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
       el('div', { class: 'cb-card' }, [
         el('h3', { text: `${country.name} is shared online` }),
         el('p', { class: 'cb-code-big', text: l.code }),
-        el('p', { class: 'cb-muted', text: 'The class joins with this code: My country → Online → Join a country.' }),
+        el('p', { class: 'cb-muted', text: 'Others join with this code: My country → Online → Join a country.' }),
         l.pin
           ? el('p', {}, [el('span', { text: 'Admin PIN: ' }), el('strong', { class: 'cb-pin', text: l.pin }), el('br'), el('small', { class: 'cb-muted', text: 'Keep it secret and write it down: it lets you change the country from another computer.' })])
           : el('p', { class: 'cb-muted', text: 'You are a member: you add cities and change your own. The admin changes the rest.' }),

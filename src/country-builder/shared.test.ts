@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blankCountry, cityFile, readCityFile } from './country';
+import { blankCountry } from './country';
 import { create, respond, type SharedRecord, type Tools } from './shared';
 
 let n = 0;
@@ -51,12 +51,5 @@ describe('shared country', () => {
     expect(out.country.cities.map((c) => [c.name, c.lift])).toEqual([['Beta', 1], ['Gamma', 0]]);
     expect(out.codes.a).toBeUndefined();
     expect(out.country.capital).toBe('b');
-  });
-
-  it('round-trips a city file and refuses a country file', () => {
-    const back = readCityFile(JSON.stringify(cityFile('Land', city('z', 'Zed'), { id: 't-z', name: 'Zed', code: 'CODE' })));
-    expect(back.city.name).toBe('Zed');
-    expect(back.island.code).toBe('CODE');
-    expect(() => readCityFile(JSON.stringify({ kind: 'country-builder' }))).toThrow(/country file/);
   });
 });

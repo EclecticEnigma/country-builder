@@ -1400,7 +1400,7 @@ export function createInterface(host: InterfaceHost): Interface {
   });
   window.addEventListener('keyup', (e) => panHeld.delete(e.key.toLowerCase()));
   window.addEventListener('blur', () => panHeld.clear());
-  // ...and on a touch screen, a stick at the bottom right: drag its knob around the circle to slide the map.
+  // ...and a stick at the bottom right (touch screens, or a mouse): drag its knob around the circle to slide the map.
   const STICK_R = 46;
   const panKnob = el('div', { class: 'lc-fly-knob' });
   const panStick = el('div', { class: 'lc-pan-stick', attrs: { 'data-ui': 'pan-stick', 'aria-label': 'Drag to move around the map', role: 'slider' } }, [panKnob]);
@@ -1441,17 +1441,13 @@ export function createInterface(host: InterfaceHost): Interface {
   };
   panStick.addEventListener('pointerup', stickUp);
   panStick.addEventListener('pointercancel', stickUp);
-  const touchScreen = window.matchMedia('(any-pointer: coarse)');
-  const showStick = (): void => void panStick.toggleAttribute('hidden', !touchScreen.matches);
-  showStick();
-  touchScreen.addEventListener('change', showStick);
   root.append(panStick);
   const stepPan = (): void => {
     const now = performance.now();
     const dt = Math.min(0.05, (now - panLast) / 1000);
     panLast = now;
     // Fly mode has its own stick.
-    if (panStick.hidden !== (fly.active || !touchScreen.matches)) panStick.hidden = fly.active || !touchScreen.matches;
+    if (panStick.hidden !== fly.active) panStick.hidden = fly.active;
     if ((!panHeld.size && !stickVec[0] && !stickVec[1]) || fly.active) return;
     // The stick points where to go: the map slides the other way.
     let dx = -stickVec[0], dy = -stickVec[1];

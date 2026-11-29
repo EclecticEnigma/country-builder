@@ -1,6 +1,6 @@
 // Country Builder: the shared-country server. One POST endpoint; each country
 // is one JSON blob in Netlify Blobs, written only if nobody else wrote it
-// first (an etag check), so two students adding cities at once both land.
+// first (an etag check), so two people adding cities at once both land.
 import { getStore } from '@netlify/blobs';
 import { create, respond, cleanJoinCode, JOIN_LETTERS, type SharedRecord, type Tools } from '../../src/country-builder/shared';
 
@@ -41,7 +41,7 @@ export default async (req: Request): Promise<Response> => {
   }
 
   const code = cleanJoinCode(body?.code);
-  if (code.length < 4) return json(400, { error: 'Type the join code your teacher gave you.' });
+  if (code.length < 4) return json(400, { error: 'Type the join code from the country’s admin.' });
   for (let tries = 0; tries < 4; tries++) {
     const got = await store.getWithMetadata(code, { type: 'json' });
     if (!got) return json(404, { error: `No country has the join code ${code}.` });

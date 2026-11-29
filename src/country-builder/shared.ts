@@ -1,6 +1,6 @@
 // Country Builder: a country shared online, worked out apart from where it is
 // kept (netlify/functions/country.mts keeps it in Netlify Blobs), so it can be
-// tested. No logins: a country has a join code anyone in the class can type,
+// tested. No logins: a country has a join code anyone can type,
 // and a secret admin PIN for its keeper. Whoever adds a city gets a key to it,
 // kept on their device, so only they (and the admin) change it.
 //
