@@ -26,8 +26,8 @@
 import { ENTRIES, GROUPS, type GuideEntry, type GuideGroup } from '@/guide/entries';
 import { currentLang, langPath, LANGS, setLanguage, t, type Lang, type Table } from '@/i18n';
 
-export const ORIGIN = 'https://littlecity.io';
-export const NAME = 'Little City';
+export const ORIGIN = 'https://country-builder.netlify.app';
+export const NAME = 'Country Builder';
 /** Who made the game: named as its author on every page and in the structured data. */
 export const CREATOR = 'Derek Yao';
 /** The one-sentence pitch: the page description and the start of every page about the game. */
@@ -191,7 +191,7 @@ ${s.data.map((d) => `<script type="application/ld+json">${ld(d)}</script>`).join
 ${s.body.trim()}
 </main>
 <footer>
-<p>${t('<strong>Little City</strong> is a hand-drawn town diorama builder by Derek Yao. Free, in your browser, on a computer or a phone.')} <a href="${home}">${esc(t('Play now'))}</a> · <a href="${here('/about/')}">${esc(t('About the game'))}</a> · <a href="${here('/guide/')}">${esc(t('The almanac'))}</a></p>
+<p>${t('<strong>Country Builder</strong> is a hand-drawn town diorama builder by Derek Yao. Free, in your browser, on a computer or a phone.')} <a href="${home}">${esc(t('Play now'))}</a> · <a href="${here('/about/')}">${esc(t('About the game'))}</a> · <a href="${here('/guide/')}">${esc(t('The almanac'))}</a></p>
 </footer>
 </body>
 </html>
@@ -233,8 +233,8 @@ export function trailer(): Record<string, unknown> {
   return {
     '@type': 'VideoObject',
     '@id': `${ORIGIN}/about/#trailer`,
-    name: t('Little City trailer: a hand-drawn town diorama builder'),
-    description: t('A drone flies in from the sea over a hand-drawn island town in Little City: under the washing lines, through the square where a wedding is on, and out over the quay. Little City is a hand-drawn town diorama builder by Derek Yao.'),
+    name: t('Country Builder trailer: a hand-drawn town diorama builder'),
+    description: t('A drone flies in from the sea over a hand-drawn island town in Country Builder: under the washing lines, through the square where a wedding is on, and out over the quay. Country Builder is a hand-drawn town diorama builder by Derek Yao.'),
     thumbnailUrl: [`${ORIGIN}/og.jpg`],
     contentUrl: `${ORIGIN}/preview.mp4`,
     embedUrl: `${ORIGIN}/about/`,
@@ -247,14 +247,14 @@ export function trailer(): Record<string, unknown> {
   };
 }
 
-/** The site, as structured data: what makes Google show "Little City" as the site's name. */
+/** The site, as structured data: what makes Google show "Country Builder" as the site's name. */
 export function siteData(): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     '@id': `${ORIGIN}/#site`,
     name: NAME,
-    alternateName: ['littlecity.io', 'Little City game', 'Little City city builder'],
+    alternateName: ['Country Builder game', 'Country Builder city builder'],
     url: `${ORIGIN}/`,
     creator: creator(),
   };
@@ -269,7 +269,7 @@ function crumbs(items: [name: string, url: string][]): Record<string, unknown> {
 }
 
 function tile(e: GuideEntry): string {
-  return `<li><a href="${here(`/guide/${e.id}/`)}"><img src="/guide/${e.id}.webp" alt="${esc(t('{name} in Little City', { name: nameOf(e) }))}" width="180" height="135" loading="lazy">${esc(nameOf(e))}</a></li>`;
+  return `<li><a href="${here(`/guide/${e.id}/`)}"><img src="/guide/${e.id}.webp" alt="${esc(t('{name} in Country Builder', { name: nameOf(e) }))}" width="180" height="135" loading="lazy">${esc(nameOf(e))}</a></li>`;
 }
 
 // ── /about/ ──────────────────────────────────────────────────────────────
@@ -277,7 +277,7 @@ function tile(e: GuideEntry): string {
 /** The questions on the about page, answered from what the game really does. */
 export function faq(): [q: string, a: string][] {
   return [
-    [t('Who made Little City?'), `${CREATOR}.`],
+    [t('Who made Country Builder?'), `${CREATOR}.`],
     [t('Is it free?'), t('Yes. It runs in your browser: nothing to download, no account.')],
     [t('Does it work on a phone?'), t('Yes, on iPhone, iPad and Android as well as on a computer.')],
     [t('Does my town save?'), t('Yes, by itself, in your browser. You can also share a town as a link, or save it as a postcard.')],
@@ -293,9 +293,9 @@ export function aboutPage(): SitePage {
 <h1>${NAME}</h1>
 <p class="lede">${esc(t('A tiny, hand-drawn town diorama. Something like a snow globe you build yourself.'))}</p>
 <a class="play big" href="${here('/')}">${esc(t('Play'))}</a>
-<video class="hero" controls muted playsinline preload="metadata" poster="/og.jpg" width="1280" height="720" title="${esc(t('Little City trailer'))}">
+<video class="hero" controls muted playsinline preload="metadata" poster="/og.jpg" width="1280" height="720" title="${esc(t('Country Builder trailer'))}">
 <source src="/preview.mp4" type="video/mp4">
-<img src="/og.jpg" alt="${esc(t('A hand-drawn island town in Little City, with a castle, a harbour, a chapel and a lighthouse.'))}" width="1200" height="630">
+<img src="/og.jpg" alt="${esc(t('A hand-drawn island town in Country Builder, with a castle, a harbour, a chapel and a lighthouse.'))}" width="1200" height="630">
 </video>
 <p class="caption">${esc(t('A drone flight over a town grown in the game.'))}</p>
 
@@ -309,7 +309,7 @@ export function aboutPage(): SitePage {
 <h2>${esc(t('A few questions'))}</h2>
 <dl>${qa.map(([q, a]) => `<dt>${esc(q)}</dt><dd>${esc(a)}</dd>`).join('')}</dl>
 
-<p><a class="play big" href="${here('/')}">${esc(t('Play Little City'))}</a></p>
+<p><a class="play big" href="${here('/')}">${esc(t('Play Country Builder'))}</a></p>
 `;
   const faqData = {
     '@context': 'https://schema.org',
@@ -324,7 +324,7 @@ export function aboutPage(): SitePage {
     priority: 0.9,
     images: [{ url: `${ORIGIN}/og.jpg`, title: `${NAME}: ${tagline()}` }],
     html: page({
-      title: t('About Little City: a tiny, hand-drawn town diorama by Derek Yao'),
+      title: t('About Country Builder: a tiny, hand-drawn town diorama by Derek Yao'),
       description: clip(pitch(), 160),
       key: '/about/',
       body,
@@ -345,15 +345,15 @@ export function guideIndexPage(): SitePage {
   const n = ENTRIES.length;
   const body = `
 <p class="crumbs"><a href="${here('/')}">${NAME}</a> › ${esc(t('Almanac'))}</p>
-<h1>${esc(t('The Little City almanac'))}</h1>
-<p class="lede">${esc(t('You never pick a building from a menu in Little City. You put blocks down and the town decides what they become. Here are all {n} special buildings and events, and how to get each one.', { n }))}</p>
-<a class="play big" href="${here('/')}">${esc(t('Play Little City free'))}</a>
+<h1>${esc(t('The Country Builder almanac'))}</h1>
+<p class="lede">${esc(t('You never pick a building from a menu in Country Builder. You put blocks down and the town decides what they become. Here are all {n} special buildings and events, and how to get each one.', { n }))}</p>
+<a class="play big" href="${here('/')}">${esc(t('Play Country Builder free'))}</a>
 ${sections}
 `;
   const list = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: t('Little City almanac'),
+    name: t('Country Builder almanac'),
     itemListElement: ENTRIES.map((e, i) => ({ '@type': 'ListItem', position: i + 1, name: nameOf(e), url: pageOf(e) })),
   };
   return {
@@ -362,10 +362,10 @@ ${sections}
     key: '/guide/',
     lang: currentLang(),
     priority: 0.8,
-    images: ENTRIES.map((e) => ({ url: pictureOf(e), title: t('{name} in Little City', { name: nameOf(e) }) })),
+    images: ENTRIES.map((e) => ({ url: pictureOf(e), title: t('{name} in Country Builder', { name: nameOf(e) }) })),
     html: page({
-      title: t('Little City almanac: all {n} special buildings and how to get them', { n }),
-      description: clip(t('How to get every special building in Little City: the chapel, the lighthouse, the keep, the watermill, market day, a wedding and the rest.'), 160),
+      title: t('Country Builder almanac: all {n} special buildings and how to get them', { n }),
+      description: clip(t('How to get every special building in Country Builder: the chapel, the lighthouse, the keep, the watermill, market day, a wedding and the rest.'), 160),
       key: '/guide/',
       body,
       data: [list, crumbs([[NAME, url('/')], [t('Almanac'), url('/guide/')]]), gameData()],
@@ -380,20 +380,20 @@ export function entryPage(e: GuideEntry): SitePage {
   const how = t(e.how);
   // A happening (the guide's event groups) carries a `when`.
   const event = e.when !== undefined;
-  const heading = t('{name} in Little City', { name });
+  const heading = t('{name} in Country Builder', { name });
   const intro = event
-    ? t('{name} is one of the things a town does by itself in Little City, a hand-drawn town diorama builder. Nobody schedules it: build the right places and it happens on its own.', { name })
-    : t('In Little City you never choose a building from a menu. Put the blocks down like this and the town does the rest.');
+    ? t('{name} is one of the things a town does by itself in Country Builder, a hand-drawn town diorama builder. Nobody schedules it: build the right places and it happens on its own.', { name })
+    : t('In Country Builder you never choose a building from a menu. Put the blocks down like this and the town does the rest.');
   const key = `/guide/${e.id}/`;
   const body = `
 <p class="crumbs"><a href="${here('/')}">${NAME}</a> › <a href="${here('/guide/')}">${esc(t('Almanac'))}</a> › <a href="${here('/guide/')}#${e.group}">${esc(group)}</a></p>
 <h1>${esc(heading)}</h1>
-<img class="shot" src="/guide/${e.id}.webp" alt="${esc(t('{name} in Little City, drawn in ink and pencil', { name }))}" width="360" height="270">
+<img class="shot" src="/guide/${e.id}.webp" alt="${esc(t('{name} in Country Builder, drawn in ink and pencil', { name }))}" width="360" height="270">
 <p class="how"><strong>${esc(t('How to get it:'))}</strong> ${esc(how)}</p>
 <p>${esc(intro)}</p>
 <a class="play big" href="${here('/')}">${esc(t('Try it, free in your browser'))}</a>
 ${others.length ? `<h2>${esc(t('More in {group}', { group }))}</h2><ul class="grid">${others.map(tile).join('')}</ul>` : ''}
-<p><a href="${here('/guide/')}">${esc(t('All {n} buildings and events', { n: ENTRIES.length }))}</a> · <a href="${here('/about/')}">${esc(t('About Little City'))}</a></p>
+<p><a href="${here('/guide/')}">${esc(t('All {n} buildings and events', { n: ENTRIES.length }))}</a> · <a href="${here('/about/')}">${esc(t('About Country Builder'))}</a></p>
 `;
   const article = {
     '@context': 'https://schema.org',
@@ -414,8 +414,8 @@ ${others.length ? `<h2>${esc(t('More in {group}', { group }))}</h2><ul class="gr
     priority: 0.6,
     images: [{ url: pictureOf(e), title: heading }],
     html: page({
-      title: event ? t('{name}: how to make it happen | Little City almanac', { name }) : t('{name}: how to build it | Little City almanac', { name }),
-      description: clip(t('{how} Little City is a hand-drawn town diorama builder, free in your browser.', { how }), 160),
+      title: event ? t('{name}: how to make it happen | Country Builder almanac', { name }) : t('{name}: how to build it | Country Builder almanac', { name }),
+      description: clip(t('{how} Country Builder is a hand-drawn town diorama builder, free in your browser.', { how }), 160),
       key,
       image: `${ORIGIN}/og.jpg`,
       imageAlt: heading,
@@ -435,7 +435,7 @@ export function notFoundPage(): SitePage {
 <p><a href="/guide/">The almanac</a> · <a href="/about/">About the game</a></p>
 `;
   const html = page({ title: `Not found | ${NAME}`, description: pitch(), key: '/404.html', body, data: [], single: true }).replace(
-    '<link rel="canonical" href="https://littlecity.io/404.html">',
+    '<link rel="canonical" href="https://country-builder.netlify.app/404.html">',
     '<meta name="robots" content="noindex">',
   );
   return { file: '404.html', url: null, key: '/404.html', lang: 'en', priority: 0, images: [], html };
@@ -446,12 +446,12 @@ export function notFoundPage(): SitePage {
 /** The words under the game's canvas (index.html, <main class="lc-about">): for search engines and screen readers. */
 export function homeAbout(): string {
   return `<main class="lc-about">
-      <h1>${esc(t('Little City: a hand-drawn city builder in your browser'))}</h1>
+      <h1>${esc(t('Country Builder: a hand-drawn city builder in your browser'))}</h1>
       <p>${esc(pitch())}</p>
       <p>${esc(t('A house beside a tall tower becomes a chapel. Four blocks stacked by the sea become a lighthouse. Then people move in: the miller carries flour to the bakery, boats go out for fish, and some days there\'s a market or a wedding on the square. The seasons turn and the lamps come on at dusk.'))}</p>
       <p>${esc(t('Or grow a whole town on a new island, a harbour town, a castle town or a farming village, and just watch it.'))}</p>
-      <p>${esc(t('Works on computers, iPhone, iPad and Android. Made by Derek Yao.'))}</p>
-      <nav><a href="${here('/about/')}" tabindex="-1">${esc(t('About Little City'))}</a> · <a href="${here('/guide/')}" tabindex="-1">${esc(t('The almanac: every special building and how to get it'))}</a></nav>
+      <p>${esc(t('Works on computers, iPhone, iPad and Android.'))}</p>
+      <nav><a href="${here('/about/')}" tabindex="-1">${esc(t('About Country Builder'))}</a> · <a href="${here('/guide/')}" tabindex="-1">${esc(t('The almanac: every special building and how to get it'))}</a></nav>
     </main>`;
 }
 
@@ -467,7 +467,7 @@ const swap = (html: string, re: RegExp, to: string): string => {
  */
 export function homePage(indexHtml: string): SitePage {
   const lang = currentLang();
-  const title = t('Little City: A hand-drawn city builder in your browser');
+  const title = t('Country Builder: A hand-drawn city builder in your browser');
   const description = clip(pitch(), 160);
   const address = url('/');
   let html = indexHtml;
@@ -487,7 +487,7 @@ export function homePage(indexHtml: string): SitePage {
     content('name', 'twitter:title', title);
     content('name', 'twitter:description', description);
     html = swap(html, /(<link rel="canonical" href=")[^"]*(")/, `$1${address}$2`);
-    html = swap(html, /(<canvas id="town" aria-label=")[^"]*(")/, `$1${esc(t('Little City: your town, drawn in ink and pencil'))}$2`);
+    html = swap(html, /(<canvas id="town" aria-label=")[^"]*(")/, `$1${esc(t('Country Builder: your town, drawn in ink and pencil'))}$2`);
     html = swap(html, /<main class="lc-about">[\s\S]*?<\/main>/, homeAbout());
   }
   return {
