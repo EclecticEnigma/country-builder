@@ -28,7 +28,7 @@ describe('country', () => {
 
   it('round-trips a country file and refuses other files', () => {
     const c = blankCountry();
-    c.cities.push({ id: 'x1', name: 'Crownhold', town: 't1', at: [10, 2, 12], mayor: '', founded: '', motto: '', facts: '' });
+    c.cities.push({ id: 'x1', name: 'Crownhold', town: 't1', at: [10, 2, 12], mayor: '', founded: '', motto: '', facts: '', author: '', lift: 0 });
     c.capital = 'x1';
     const back = readCountryFile(JSON.stringify(countryFile(c, [{ id: 't1', name: 'Main', code: 'abc' }])));
     expect(back.country.capital).toBe('x1');

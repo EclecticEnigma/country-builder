@@ -639,6 +639,9 @@ const DRAWINGS: Record<string, string> = {
   less: `<path stroke-width="3.2" d="M12.4 24.6 Q24 23.2 35.8 24.2"/>`,
   more: `<path stroke-width="3.2" d="M12.4 24.6 Q24 23.2 35.8 24.2 M24.4 12.2 Q23.4 24 24.2 35.8"/>`,
   close: `<path stroke-width="2.8" d="M13 13.4 L35 34.8 M35 13.2 L13.2 35"/>`,
+  // Country Builder: the country view's arrows to the cities before and after.
+  left: `<path stroke-width="3.2" d="M28.8 11.6 Q22 17.8 16.4 24.2 Q22.4 30.2 29 36.4"/>`,
+  right: `<path stroke-width="3.2" d="M19.2 11.6 Q26 17.8 31.6 24.2 Q25.6 30.2 19 36.4"/>`,
   // The colour swatch on "auto": four pastel quarters and a sparkle.
   'swatch-auto':
     `<path d="M24 24 L24 7 A17 17 0 0 1 41 24 Z" fill="${RAMPS.wall[0]}" stroke="none"/>` +

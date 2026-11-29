@@ -1561,3 +1561,27 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+/* Country Builder: the stick that slides the map on a touch screen (like fly mode's, ./fly.ts), bottom right above the tray */
+.lc-pan-stick {
+  position: absolute;
+  right: calc(18px + env(safe-area-inset-right));
+  bottom: calc(150px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  width: 104px;
+  height: 104px;
+  border: 1.8px solid var(--lc-ink);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--lc-card) 40%, transparent);
+  opacity: 0.6;
+  touch-action: none;
+}
+.lc-pan-stick[hidden] {
+  display: none;
+}
+.lc-pan-stick .lc-fly-knob {
+  pointer-events: none;
+}
+.lc-pan-stick.lc-fly-held {
+  opacity: 0.95;
+}

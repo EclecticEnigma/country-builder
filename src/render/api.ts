@@ -90,6 +90,11 @@ export interface ViewOptions {
    * through Direct3D (Windows). For the tests.
    */
   packed?: boolean;
+  /**
+   * Added by Country Builder: paint the page around the island this colour (the sea's) and leave out
+   * the slab's walls and shadow, so several views side by side read as islands in one sea.
+   */
+  seaPage?: string;
 }
 
 export interface TownView {

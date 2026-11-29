@@ -220,6 +220,8 @@ uniform vec3 uShallow;
 uniform vec3 uFoam;
 uniform vec3 uSeaKeep;    // multiplies the sea: undoes most of a warm tint's pull toward grey
 uniform float uSeaY;      // the waterline
+uniform float uSeaPage;   // Country Builder: 1 hides the slab's outer walls (the country view's islands share one sea)
+uniform vec3 uSeaPageCol; // ...and the sea fades to this (linear) towards the edge, so no edge shows
 uniform vec3 uWhite;
 uniform vec3 uTimber;
 uniform vec3 uLamp;
@@ -440,6 +442,10 @@ void main(){
   float s = toneOf(n);
   bool top = n.y > 0.9;
   bool side = abs(n.y) < 0.5;
+  if (uSeaPage > 0.5 && side && mapEdge(vW.xz) > -0.8) discard;
+  // The open sea near the map's edge fades to the page's colour.
+  bool openSea = uSeaPage > 0.5 && top && vW.y < uSeaY + 0.12;
+  float pageSea = openSea ? smoothstep(-7.0, -1.0, mapEdge(vW.xz)) : 0.0;
   // The horizontal direction along this face, and the coordinate along it.
   vec2 tang = length(n.xz) > 0.05 ? normalize(vec2(-n.z, n.x)) : vec2(1.0, 0.0);
   float along = abs(n.x) > abs(n.z) ? vW.z : vW.x;
@@ -977,8 +983,10 @@ void main(){
     col = mix(col, uInk, clamp(pen * uPencil, 0.0, 1.0));
   }
 
+  col = mix(col, uSeaPageCol, pageSea);
   oColor = vec4(toSrgb(col), glow);
-  oId = vec4(normalize(vVN).xy * 0.5 + 0.5, vId);
+  // All the open sea takes the page's ink id: a seam in it would draw a line; the coast is still drawn from the land's side.
+  oId = openSea ? vec4(0.5, 0.5, 0.0, 0.0) : vec4(normalize(vVN).xy * 0.5 + 0.5, vId);
 #endif
 }
 `;

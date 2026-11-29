@@ -322,6 +322,8 @@ export function createTownView(canvas: HTMLCanvasElement, opts: ViewOptions = {}
     uFoam: v3(),
     uSeaKeep: { value: new THREE.Vector3(1, 1, 1) },
     uSeaY: { value: SEA_Y },
+    uSeaPage: { value: opts.seaPage ? 1 : 0 },
+    uSeaPageCol: v3(),
     uSlab: { value: TERRAIN.slabRadius },
     uWhite: v3(),
     uTimber: v3(),
@@ -457,6 +459,7 @@ export function createTownView(canvas: HTMLCanvasElement, opts: ViewOptions = {}
     uniforms: surfaceUniforms,
     blending: THREE.NoBlending,
   });
+  if (opts.seaPage) setLinear(surfaceUniforms.uSeaPageCol.value, opts.seaPage);
   const paperUniforms = {
     uPaper: v3(),
     uInk: v3(),
@@ -1623,13 +1626,14 @@ export function createTownView(canvas: HTMLCanvasElement, opts: ViewOptions = {}
       }
 
       const pu = paperUniforms;
-      pu.uPaper.value.set(...paperOf(sf));
+      if (opts.seaPage) setSrgb(pu.uPaper.value, opts.seaPage);
+      else pu.uPaper.value.set(...paperOf(sf));
       pu.uInk.value.set(...grade.ink);
       pu.uEye.value.set(...frame.eye);
       pu.uRight.value.set(frame.right[0] * frame.halfW, frame.right[1] * frame.halfW, frame.right[2] * frame.halfW);
       pu.uUp.value.set(frame.up[0] * frame.halfH, frame.up[1] * frame.halfH, frame.up[2] * frame.halfH);
       pu.uForward.value.set(...frame.forward);
-      pu.uShadow.value = LOOK.slabShadow;
+      pu.uShadow.value = opts.seaPage ? 0 : LOOK.slabShadow;
 
       const near = Math.max(LOOK.inkFarPx + 1, LOOK.inkNearPx);
       const closeness = Math.min(1, Math.max(0, (css - LOOK.inkFarPx) / (near - LOOK.inkFarPx)));

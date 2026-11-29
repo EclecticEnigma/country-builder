@@ -281,6 +281,8 @@ function homeCamera(): CameraPose {
 view.setCamera(scenarioCamera ?? homeCamera());
 
 function render(): void {
+  // While the country view is open its islands are drawn instead (Country Builder).
+  if (countryBuilder?.viewing) return;
   view.render(signals);
 }
 
@@ -648,7 +650,7 @@ function frame(now: number): void {
     dismissLoader();
   }
   ui?.frame();
-  countryBuilder?.frame();
+  countryBuilder?.frame(now);
   // L57, L63: a note when a wedding, a beach day or another scene is on (one at a time, now and then).
   if (ui) (note ??= sceneNote(ui)).update(view.stage);
   // The strip at the top right: how many live here, how happy they are, something silly.

@@ -1388,6 +1388,81 @@ export function createInterface(host: InterfaceHost): Interface {
   };
   window.addEventListener('keydown', onKey);
 
+  // Country Builder: arrow keys or WASD slide the map (on a trackpad, dragging only tilts it).
+  const PAN_KEYS: Record<string, [number, number]> = { arrowleft: [1, 0], a: [1, 0], arrowright: [-1, 0], d: [-1, 0], arrowup: [0, 1], w: [0, 1], arrowdown: [0, -1], s: [0, -1] };
+  const panHeld = new Set<string>();
+  let panLast = 0;
+  window.addEventListener('keydown', (e) => {
+    const key = e.key.toLowerCase();
+    if (!PAN_KEYS[key] || typing(e) || fly.active || e.metaKey || e.ctrlKey || e.altKey) return;
+    e.preventDefault();
+    panHeld.add(key);
+  });
+  window.addEventListener('keyup', (e) => panHeld.delete(e.key.toLowerCase()));
+  window.addEventListener('blur', () => panHeld.clear());
+  // ...and on a touch screen, a stick at the bottom right: drag its knob around the circle to slide the map.
+  const STICK_R = 46;
+  const panKnob = el('div', { class: 'lc-fly-knob' });
+  const panStick = el('div', { class: 'lc-pan-stick', attrs: { 'data-ui': 'pan-stick', 'aria-label': 'Drag to move around the map', role: 'slider' } }, [panKnob]);
+  let stickVec: [number, number] = [0, 0];
+  let stickId: number | null = null;
+  const stickMove = (e: PointerEvent): void => {
+    const r = panStick.getBoundingClientRect();
+    let x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2);
+    const len = Math.hypot(x, y);
+    if (len > STICK_R) {
+      x *= STICK_R / len;
+      y *= STICK_R / len;
+    }
+    stickVec = [x / STICK_R, y / STICK_R];
+    panKnob.style.translate = `${x}px ${y}px`;
+  };
+  panStick.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    stickId = e.pointerId;
+    try {
+      panStick.setPointerCapture(e.pointerId);
+    } catch {
+      // A pointer the browser no longer knows: the stick still follows it while it is over the circle.
+    }
+    panStick.classList.add('lc-fly-held');
+    stickMove(e);
+  });
+  panStick.addEventListener('pointermove', (e) => {
+    if (e.pointerId === stickId) stickMove(e);
+  });
+  const stickUp = (e: PointerEvent): void => {
+    if (e.pointerId !== stickId) return;
+    stickId = null;
+    stickVec = [0, 0];
+    panKnob.style.translate = '';
+    panStick.classList.remove('lc-fly-held');
+  };
+  panStick.addEventListener('pointerup', stickUp);
+  panStick.addEventListener('pointercancel', stickUp);
+  const touchScreen = window.matchMedia('(any-pointer: coarse)');
+  const showStick = (): void => void panStick.toggleAttribute('hidden', !touchScreen.matches);
+  showStick();
+  touchScreen.addEventListener('change', showStick);
+  root.append(panStick);
+  const stepPan = (): void => {
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - panLast) / 1000);
+    panLast = now;
+    // Fly mode has its own stick.
+    if (panStick.hidden !== (fly.active || !touchScreen.matches)) panStick.hidden = fly.active || !touchScreen.matches;
+    if ((!panHeld.size && !stickVec[0] && !stickVec[1]) || fly.active) return;
+    // The stick points where to go: the map slides the other way.
+    let dx = -stickVec[0], dy = -stickVec[1];
+    for (const k of panHeld) {
+      dx += PAN_KEYS[k]![0];
+      dy += PAN_KEYS[k]![1];
+    }
+    const speed = 520 * dt;
+    if (dx || dy) view.pan(dx * speed, dy * speed);
+  };
+
   // The page itself never zooms: a pinch or Ctrl + scroll over the tray or a card does nothing (over the town it zooms the town).
   const noPageZoom = (e: Event): void => {
     if (e.type !== 'wheel' || (e as WheelEvent).ctrlKey) e.preventDefault();
@@ -1659,6 +1734,7 @@ export function createInterface(host: InterfaceHost): Interface {
     },
     frame() {
       stepRecentre();
+      stepPan();
       for (const s of sliders) s.refresh();
       flushStroke();
       // One heavy job per frame: a frame that carried a whole-town dressing leaves growth's edit for the
