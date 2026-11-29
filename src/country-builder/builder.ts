@@ -16,6 +16,7 @@ import { call, fingerprint, loadLink, saveLink, type Link } from './online';
 import { cleanJoinCode } from './shared';
 import {
   blankCountry,
+  blankKingdom,
   cleanCountry,
   countryFile,
   dateText,
@@ -33,6 +34,7 @@ import {
   type Country,
   type FlagPattern,
   type Holiday,
+  type Realm,
   type IslandOut,
 } from './country';
 import { drawFlag, flagCanvas, paintFlag, shrinkPicture } from './flag';
@@ -72,8 +74,8 @@ export interface CountryBuilder {
 type Tab = 'country' | 'cities' | 'holidays' | 'online' | 'save';
 const TABS: [Tab, string][] = [
   ['country', 'Country'],
-  ['cities', 'Cities'],
-  ['holidays', 'Holidays'],
+  ['cities', 'Kingdoms'],
+  ['holidays', 'Capital events'],
   ['online', 'Online'],
   ['save', 'Save'],
 ];
@@ -121,7 +123,7 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
   const headFlag = flagCanvas(36, 24, country.flag);
   const headName = el('h2');
   const panel = el('div', { class: 'lc-pop lc-towns cb-sheet', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'My country' } }, [
-    el('div', { class: 'lc-towns-head' }, [el('div', { class: 'cb-head' }, [headFlag, el('div', {}, [headName, el('small', { text: 'Your country: its facts, cities and holidays.' })])]), close]),
+    el('div', { class: 'lc-towns-head' }, [el('div', { class: 'cb-head' }, [headFlag, el('div', {}, [headName, el('small', { text: 'Your country: its facts, kingdoms and events.' })])]), close]),
     tabBar,
     body,
   ]);
@@ -167,15 +169,16 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
   const button = (text: string, click: () => void, primary = false): HTMLButtonElement =>
     el('button', { class: `lc-text-btn${primary ? ' lc-primary' : ''}`, text, attrs: { type: 'button' }, on: { click } });
 
-  // Country tab
-  const countryTab = (): HTMLElement[] => {
-    const big = flagCanvas(180, 120, country.flag, 'cb-flag cb-flag-big');
+  // The country's and every kingdom's settings: the same form for both.
+  const realmForm = (r: Realm, edited: () => void, redraw: () => void): HTMLElement[] => {
+    const big = flagCanvas(180, 120, r.flag, 'cb-flag cb-flag-big');
     const colors = el('div', { class: 'cb-colors' });
-    country.flag.colors.forEach((c, i) => {
+    r.flag.colors.forEach((c, i) => {
       const input = el('input', { class: 'cb-color', attrs: { type: 'color', value: c, 'aria-label': `Flag colour ${i + 1}` } });
       input.addEventListener('input', () => {
-        country.flag.colors[i] = input.value;
-        paintFlag(big, 180, 120, country.flag);
+        r.flag.colors[i] = input.value;
+        paintFlag(big, 180, 120, r.flag);
+        edited();
         changed();
         headUpdate();
       });
@@ -187,50 +190,121 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
       file.value = '';
       if (!f) return;
       try {
-        country.flag.picture = await shrinkPicture(f);
+        r.flag.picture = await shrinkPicture(f);
+        edited();
         changed();
-        show('country');
+        redraw();
       } catch (e) {
         host.toast((e as Error).message);
       }
     });
+    const set = (fn: (v: string) => void) => (v: string): void => {
+      fn(v);
+      edited();
+    };
     const flagBox = el('div', { class: 'cb-flagbox' }, [
       big,
       el('div', { class: 'cb-flagtools' }, [
-        select('Pattern', Object.entries(PATTERNS) as [FlagPattern, string][], () => country.flag.pattern, (v) => (country.flag.pattern = v as FlagPattern)),
-        el('label', { class: 'cb-field' }, [el('span', { text: 'Colours (the first goes on your town’s flags)' }), colors]),
-        select('Symbol', SYMBOLS.map((s) => [s, s || 'None']), () => country.flag.symbol, (v) => (country.flag.symbol = v)),
+        select('Pattern', Object.entries(PATTERNS) as [FlagPattern, string][], () => r.flag.pattern, set((v) => (r.flag.pattern = v as FlagPattern))),
+        el('label', { class: 'cb-field' }, [el('span', { text: r === country ? 'Colours (the first goes on your town’s flags)' : 'Colours (the first goes on this kingdom’s flags)' }), colors]),
+        select('Symbol', SYMBOLS.map((x) => [x, x || 'None']), () => r.flag.symbol, set((v) => (r.flag.symbol = v))),
         el('div', { class: 'cb-row' }, [
-          button(country.flag.picture ? 'Change picture' : 'Use a picture', () => file.click()),
-          country.flag.picture ? button('Remove picture', () => ((country.flag.picture = ''), changed(), show('country'))) : null,
+          button(r.flag.picture ? 'Change picture' : 'Use a picture', () => file.click()),
+          r.flag.picture ? button('Remove picture', () => ((r.flag.picture = ''), edited(), changed(), redraw())) : null,
           file,
         ]),
       ]),
     ]);
+    const isCountry = r === country;
     return [
       flagBox,
       el('div', { class: 'cb-grid' }, [
-        field('Country name', () => country.name, (v) => (country.name = v.trim() || 'My Country')),
-        field('Motto', () => country.motto, (v) => (country.motto = v), { max: 120 }),
-        field('Leader’s title', () => country.leaderTitle, (v) => (country.leaderTitle = v), { placeholder: 'King, Queen, President…' }),
-        field('Leader', () => country.leader, (v) => (country.leader = v)),
-        select('Capital city', [['', country.cities.length ? 'None yet' : 'Add a city first'], ...country.cities.map((c): [string, string] => [c.id, c.name])], () => country.capital, (v) => (country.capital = v)),
-        field('Founded', () => country.founded, (v) => (country.founded = v), { placeholder: 'A date or a year' }),
-        field('Language', () => country.language, (v) => (country.language = v)),
-        field('Money', () => country.currency, (v) => (country.currency = v), { placeholder: 'Name of the coins' }),
-        field('National animal', () => country.animal, (v) => (country.animal = v)),
-        field('Anthem', () => country.anthem, (v) => (country.anthem = v), { max: 120 }),
-        field('Fun facts', () => country.facts, (v) => (country.facts = v), { area: true, max: 2000 }),
+        field(isCountry ? 'Country name' : 'Kingdom name', () => r.name, set((v) => (r.name = v.trim() || (isCountry ? 'My Country' : 'Kingdom')))),
+        field('Motto', () => r.motto, set((v) => (r.motto = v)), { max: 120 }),
+        field('Leader’s title', () => r.leaderTitle, set((v) => (r.leaderTitle = v)), { placeholder: 'King, Queen, President…' }),
+        field('Leader', () => r.leader, set((v) => (r.leader = v))),
+        ...(isCountry
+          ? [select('Capital kingdom', [['', country.cities.length ? 'None yet' : 'Add a kingdom first'], ...country.cities.map((c): [string, string] => [c.id, c.name])], () => country.capital, (v) => (country.capital = v))]
+          : [field('Made by', () => (r as City).author, set((v) => ((r as City).author = v)), { placeholder: 'Who built it' })]),
+        field('Founded', () => r.founded, set((v) => (r.founded = v)), { placeholder: 'A date or a year' }),
+        field('Language', () => r.language, set((v) => (r.language = v))),
+        field('Money', () => r.currency, set((v) => (r.currency = v)), { placeholder: 'Name of the coins' }),
+        field('National animal', () => r.animal, set((v) => (r.animal = v))),
+        field('Anthem', () => r.anthem, set((v) => (r.anthem = v)), { max: 120 }),
+        field('Fun facts', () => r.facts, set((v) => (r.facts = v)), { area: true, max: 2000 }),
       ]),
     ];
   };
+  const countryTab = (): HTMLElement[] => realmForm(country, () => {}, () => show('country'));
 
-  // Cities tab: every city is an island tile of its own.
+  // Holidays: the country's, and each kingdom's own.
+  let party: (h: Holiday, where: string, kingdom: City | null) => void = () => {};
+  const holidayList = (r: Realm, edited: () => void, redraw: () => void): HTMLElement[] => {
+    const isCountry = r === country;
+    const list = [...r.holidays].sort((a, b) => daysUntil(a.date) - daysUntil(b.date));
+    const year = new Date().getFullYear();
+    const cards = list.map((h) => {
+      const node = el('div', { class: 'cb-card' });
+      const date = el('input', { class: 'cb-input', attrs: { type: 'date', 'aria-label': 'Date', value: h.date ? `${year}-${h.date}` : '' } });
+      date.addEventListener('change', () => {
+        h.date = date.value ? date.value.slice(5) : '';
+        edited();
+        changed();
+        redraw();
+      });
+      const name = el('input', { class: 'cb-input cb-name', attrs: { type: 'text', maxlength: '60', value: h.name, 'aria-label': 'Holiday name' } });
+      name.addEventListener('input', () => {
+        h.name = name.value.trim() || 'Holiday';
+        edited();
+        changed();
+      });
+      const d = daysUntil(h.date);
+      const capital = capitalOf();
+      const where = !isCountry ? r.name : h.city ? whereText(country, h) : capital ? `the capital, ${capital.name}` : country.name;
+      node.append(
+        el('div', { class: 'cb-card-head' }, [name, el('span', { class: d === 0 ? 'lc-town-tag' : 'cb-muted', text: d === 0 ? 'Today!' : d === Infinity ? 'Pick a date' : `${dateText(h.date)} · in ${d} day${d === 1 ? '' : 's'}` })]),
+        el('div', { class: 'cb-grid' }, [
+          el('label', { class: 'cb-field' }, [el('span', { text: 'Date (any year)' }), date]),
+          isCountry ? select('Where', [['', capitalOf() ? `In the capital (every kingdom comes)` : `All of ${country.name}`], ...country.cities.map((c): [string, string] => [c.id, `Only in ${c.name}`])], () => h.city, (v) => (h.city = v)) : null,
+          field('What people do', () => h.about, (v) => ((h.about = v), edited()), { max: 300, wide: true, placeholder: 'Parades, feasts, fireworks…' }),
+        ]),
+        el('div', { class: 'cb-row' }, [
+          el('button', { class: 'lc-text-btn lc-primary cb-free', text: 'Celebrate now', attrs: { type: 'button' }, on: { click: () => (api.close(), party(h, where, isCountry ? (country.cities.find((c) => c.id === h.city) ?? null) : (r as City))) } }),
+          button('Delete', () => {
+            r.holidays = r.holidays.filter((x) => x !== h);
+            edited();
+            changed();
+            redraw();
+          }),
+        ]),
+      );
+      return node;
+    });
+    return [
+      el('div', { class: 'cb-row' }, [
+        button('Add a holiday', () => {
+          r.holidays.push({ id: newId(), name: 'New holiday', date: '', city: '', about: '' });
+          edited();
+          changed();
+          redraw();
+        }, true),
+      ]),
+      ...(cards.length ? cards : [el('p', { class: 'cb-empty', text: 'No holidays yet.' })]),
+    ];
+  };
+  const holidaysTab = (): HTMLElement[] => [
+    el('p', { class: 'cb-note', text: 'The whole country’s events are held in the capital: every kingdom travels there to take part and watch, and their flags gather around the capital. Each kingdom has its own holidays too (Kingdoms → Edit).' }),
+    ...holidayList(country, () => {}, () => show('holidays')),
+  ];
+
+  // Kingdoms tab: every kingdom is an island of its own, with settings as full as the country's.
   let islandNames: Record<string, string> = {};
   let islandThumbs: Record<string, string> = {};
   let growing = false;
+  /** The kingdom being edited in the Kingdoms tab (null: the list). */
+  let editing: string | null = null;
   const addCity = (town: string): City => {
-    const city: City = { id: newId(), name: `New city ${country.cities.length + 1}`, town, at: host.viewTarget(), mayor: '', founded: '', motto: '', facts: '', author: '', lift: 0 };
+    const city = blankKingdom(country, town, host.viewTarget());
     country.cities.push(city);
     if (!country.capital) country.capital = city.id;
     changed();
@@ -238,41 +312,56 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
     return city;
   };
   const focusCity = (city: City): void => {
+    editing = city.id;
     api.open('cities');
-    const input = body.querySelector(`[data-city="${city.id}"] input`) as HTMLInputElement | null;
-    input?.scrollIntoView({ block: 'center' });
+    const input = body.querySelector('.cb-grid input') as HTMLInputElement | null;
+    input?.focus();
     input?.select();
   };
+  const kingdomTab = (city: City): HTMLElement[] => {
+    const edited = (): void => void touched.add(city.id);
+    const redraw = (): void => show('cities');
+    const isCapital = country.capital === city.id;
+    const head = el('div', { class: 'cb-row cb-kingdom-head' }, [
+      el('button', { class: 'lc-text-btn cb-free', text: '‹ All kingdoms', attrs: { type: 'button' }, on: { click: () => ((editing = null), show('cities')) } }),
+      el('strong', { text: city.name }),
+      isCapital ? el('span', { class: 'lc-town-tag cb-capital-tag', text: '★ Capital' }) : null,
+    ]);
+    const nodes = [
+      head,
+      ...realmForm(city, edited, redraw),
+      el('h3', { class: 'cb-subhead', text: `${city.name}’s holidays` }),
+      ...holidayList(city, edited, redraw),
+    ];
+    // Another player's kingdom: theirs to change.
+    if (!mine(city)) {
+      for (const n of nodes) for (const i of n.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input, select, textarea, button:not(.cb-free)')) i.disabled = true;
+      nodes.splice(1, 0, el('p', { class: 'cb-note', text: 'Only the kingdom’s maker or the country’s admin changes it.' }));
+    }
+    return nodes;
+  };
   const citiesTab = (): HTMLElement[] => {
+    const open = country.cities.find((c) => c.id === editing);
+    if (open) return kingdomTab(open);
+    editing = null;
     const here = host.currentTown();
     const hereIsCity = !!here && country.cities.some((c) => c.town === here);
-    const grow = button(growing ? 'Growing a new city…' : 'Add a new city', async () => {
+    const grow = button(growing ? 'Growing a new kingdom…' : 'Add a new kingdom', async () => {
       if (growing) return;
       growing = true;
       api.close();
-      host.toast('A new city is growing on its own island.');
+      host.toast('A new kingdom is growing on its own island.');
       const town = await host.newCity();
       growing = false;
-      if (!town) return host.toast('The new city could not be kept. Build something on it, then use "Make this island a city".');
+      if (!town) return host.toast('The new kingdom could not be kept. Build something on it, then use "Make this island a kingdom".');
       const city = addCity(town);
-      host.toast(`${city.name} is ready. Give it a name in My country.`);
+      host.toast(`${city.name} is ready. Give it a name and a flag in My country.`);
       focusCity(city);
     }, true);
     if (growing) grow.disabled = true;
-    const claim =
-      here && !hereIsCity
-        ? button('Make this island a city', () => {
-            focusCity(addCity(here));
-          })
-        : null;
+    const claim = here && !hereIsCity ? button('Make this island a kingdom', () => focusCity(addCity(here))) : null;
     const cards = country.cities.map((city) => {
-      const node = el('div', { class: 'cb-card cb-city', attrs: { 'data-city': city.id } });
-      const name = el('input', { class: 'cb-input cb-name', attrs: { type: 'text', maxlength: '60', value: city.name, 'aria-label': 'City name' } });
-      name.addEventListener('input', () => {
-        city.name = name.value.trim() || 'New city';
-        touched.add(city.id);
-        changed();
-      });
+      const node = el('div', { class: `cb-card cb-city${country.capital === city.id ? ' cb-is-capital' : ''}`, attrs: { 'data-city': city.id } });
       const onScreen = city.town === here;
       const isCapital = country.capital === city.id;
       const goThere = (): void => {
@@ -284,16 +373,19 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
       const pic = el('button', { class: 'cb-tile', attrs: { type: 'button', 'aria-label': `Go to ${city.name}` }, on: { click: goThere } });
       if (thumb) pic.append(el('img', { attrs: { src: thumb, alt: '', draggable: 'false' } }));
       else pic.innerHTML = icon('island');
+      const facts = [city.leader && `${city.leaderTitle} ${city.leader}`, city.motto && `“${city.motto}”`, city.author && `by ${city.author}`].filter(Boolean).join(' · ');
       node.append(
         pic,
         el('div', { class: 'cb-city-main' }, [
           el('div', { class: 'cb-card-head' }, [
-            name,
-            el('span', { class: isCapital ? 'lc-town-tag' : 'cb-muted', text: isCapital ? '★ Capital' : onScreen ? 'On screen now' : (islandNames[city.town] ?? '') }),
+            el('span', { class: 'cb-kingdom-name' }, [flagCanvas(30, 20, city.flag), el('strong', { text: city.name })]),
+            el('span', { class: isCapital ? 'lc-town-tag cb-capital-tag' : 'cb-muted', text: isCapital ? '★ Capital' : onScreen ? 'On screen now' : (islandNames[city.town] ?? '') }),
           ]),
+          facts ? el('p', { class: 'cb-muted cb-kingdom-facts', text: facts }) : null,
           el('div', { class: 'cb-row' }, [
+            el('button', { class: 'lc-text-btn lc-primary cb-free', text: mine(city) ? 'Edit kingdom' : 'See kingdom', attrs: { type: 'button' }, on: { click: () => ((editing = city.id), show('cities')) } }),
             onScreen || !city.town ? null : button('Go there', goThere),
-            onScreen
+            onScreen && mine(city)
               ? button('Move its sign here', () => {
                   city.at = host.viewTarget();
                   touched.add(city.id);
@@ -306,7 +398,7 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
               node.append(
                 el('div', { class: 'lc-town-ask' }, [
                   el('p', { text: `Delete ${city.name}?` }),
-                  el('small', { text: 'Its island stays in My towns. Only the city’s name and facts go.' }),
+                  el('small', { text: 'Its island stays in My towns. Only the kingdom’s settings go.' }),
                   el('div', { class: 'lc-confirm-buttons' }, [
                     button('Delete', () => {
                       country.cities = country.cities.filter((c) => c !== city);
@@ -322,73 +414,14 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
               );
             }),
           ]),
-          el('div', { class: 'cb-grid' }, [
-            field('Mayor', () => city.mayor, (v) => ((city.mayor = v), touched.add(city.id))),
-            field('Made by', () => city.author, (v) => ((city.author = v), touched.add(city.id)), { placeholder: 'Who built it' }),
-            field('Founded', () => city.founded, (v) => ((city.founded = v), touched.add(city.id))),
-            field('Motto', () => city.motto, (v) => ((city.motto = v), touched.add(city.id)), { max: 120 }),
-            field('Facts', () => city.facts, (v) => ((city.facts = v), touched.add(city.id)), { area: true }),
-          ]),
         ]),
       );
-      // Another player's city: theirs to change.
-      if (!mine(city)) for (const i of node.querySelectorAll<HTMLInputElement>('input, textarea')) i.disabled = true;
       return node;
     });
     return [
-      el('p', { class: 'cb-note', text: 'Every city is an island tile of its own, so your country grows one tile at a time. Add a new city to grow one, or turn the island on screen into a city.' }),
+      el('p', { class: 'cb-note', text: 'Every kingdom is an island of its own, with its own flag, leader, facts and holidays. One of them is the capital.' }),
       el('div', { class: 'cb-row' }, [grow, claim, button('See the country view', () => api.openView())]),
-      ...(cards.length ? cards : [el('p', { class: 'cb-empty', text: 'No cities yet.' })]),
-    ];
-  };
-
-  // Holidays tab
-  let party: (h: Holiday) => void = () => {};
-  const holidaysTab = (): HTMLElement[] => {
-    const list = [...country.holidays].sort((a, b) => daysUntil(a.date) - daysUntil(b.date));
-    const year = new Date().getFullYear();
-    const cards = list.map((h) => {
-      const node = el('div', { class: 'cb-card' });
-      const date = el('input', { class: 'cb-input', attrs: { type: 'date', 'aria-label': 'Date', value: h.date ? `${year}-${h.date}` : '' } });
-      date.addEventListener('change', () => {
-        h.date = date.value ? date.value.slice(5) : '';
-        changed();
-        show('holidays');
-      });
-      const name = el('input', { class: 'cb-input cb-name', attrs: { type: 'text', maxlength: '60', value: h.name, 'aria-label': 'Holiday name' } });
-      name.addEventListener('input', () => {
-        h.name = name.value.trim() || 'Holiday';
-        changed();
-      });
-      const d = daysUntil(h.date);
-      node.append(
-        el('div', { class: 'cb-card-head' }, [name, el('span', { class: d === 0 ? 'lc-town-tag' : 'cb-muted', text: d === 0 ? 'Today!' : d === Infinity ? 'Pick a date' : `${dateText(h.date)} · in ${d} day${d === 1 ? '' : 's'}` })]),
-        el('div', { class: 'cb-grid' }, [
-          el('label', { class: 'cb-field' }, [el('span', { text: 'Date (any year)' }), date]),
-          select('Where', [['', `All of ${country.name}`], ...country.cities.map((c): [string, string] => [c.id, c.name])], () => h.city, (v) => (h.city = v)),
-          field('What people do', () => h.about, (v) => (h.about = v), { max: 300, wide: true, placeholder: 'Parades, feasts, fireworks…' }),
-        ]),
-        el('div', { class: 'cb-row' }, [
-          el('button', { class: 'lc-text-btn lc-primary cb-free', text: 'Celebrate now', attrs: { type: 'button' }, on: { click: () => (api.close(), party(h)) } }),
-          button('Delete', () => {
-            country.holidays = country.holidays.filter((x) => x !== h);
-            changed();
-            show('holidays');
-          }),
-        ]),
-      );
-      return node;
-    });
-    return [
-      el('p', { class: 'cb-note', text: 'On a holiday’s day the game throws a party when it opens.' }),
-      el('div', { class: 'cb-row' }, [
-        button('Add a holiday', () => {
-          country.holidays.push({ id: newId(), name: 'New holiday', date: '', city: '', about: '' });
-          changed();
-          show('holidays');
-        }, true),
-      ]),
-      ...(cards.length ? cards : [el('p', { class: 'cb-empty', text: 'No holidays yet.' })]),
+      ...(cards.length ? cards : [el('p', { class: 'cb-empty', text: 'No kingdoms yet.' })]),
     ];
   };
 
@@ -436,7 +469,7 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
     }
   });
   const saveTab = (): HTMLElement[] => [
-    el('p', { class: 'cb-note', text: `Saving keeps everything about ${country.name}: its facts, flag, holidays, cities, and the islands they stand on. Your country is also kept on this device by itself.` }),
+    el('p', { class: 'cb-note', text: `Saving keeps everything about ${country.name}: its facts, flag, events, kingdoms (with their own settings), and the islands they stand on. Your country is also kept on this device by itself.` }),
     el('div', { class: 'cb-card' }, [
       el('h3', { text: 'Download' }),
       el('p', { class: 'cb-muted', text: 'Saves a .json file to this device.' }),
@@ -570,7 +603,7 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
           ask(`Join ${data?.country?.name ?? 'this country'}? It takes the place of ${country.name} on this device. (Download ${country.name} from Save first to keep it.)`, 'Join', () => {
             link = { code, pin: '', keys: {}, towns: {}, vers: {}, sent: {} };
             applyServer(data);
-            host.toast(`You joined ${country.name}. Add your city in the Cities tab.`);
+            host.toast(`You joined ${country.name}. Add your kingdom in the Kingdoms tab.`);
             show('cities');
           });
         } catch (e) {
@@ -602,7 +635,7 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
         }
       };
       return [
-        el('p', { class: 'cb-note', text: 'Share your country online so others can add their cities to it. No accounts: everyone types the join code. Only the admin PIN changes the country’s facts, holidays and arrangement, or removes a city.' }),
+        el('p', { class: 'cb-note', text: 'Share your country online so others can add their kingdoms to it. No accounts: everyone types the join code. Only the admin PIN changes the country’s facts, holidays and arrangement, or removes a city.' }),
         el('div', { class: 'cb-card' }, [
           el('h3', { text: 'Share my country' }),
           el('p', { class: 'cb-muted', text: `Puts ${country.name} online. You get a join code to give others and a secret admin PIN for you, the country’s admin.` }),
@@ -610,7 +643,7 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
         ]),
         el('div', { class: 'cb-card' }, [
           el('h3', { text: 'Join a country' }),
-          el('p', { class: 'cb-muted', text: 'Type the join code from the country’s admin, then add your own city.' }),
+          el('p', { class: 'cb-muted', text: 'Type the join code from the country’s admin, then add your own kingdom.' }),
           el('div', { class: 'cb-row' }, [joinIn, button('Join', () => void join(), true)]),
         ]),
       ];
@@ -635,7 +668,7 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
         el('p', { class: 'cb-muted', text: 'Others join with this code: My country → Online → Join a country.' }),
         l.pin
           ? el('p', {}, [el('span', { text: 'Admin PIN: ' }), el('strong', { class: 'cb-pin', text: l.pin }), el('br'), el('small', { class: 'cb-muted', text: 'Keep it secret and write it down: it lets you change the country from another computer.' })])
-          : el('p', { class: 'cb-muted', text: 'You are a member: you add cities and change your own. The admin changes the rest.' }),
+          : el('p', { class: 'cb-muted', text: 'You are a member: you add kingdoms and change your own. The admin changes the rest.' }),
         onlineNote ? el('p', { class: 'cb-warn', text: onlineNote }) : null,
         el('div', { class: 'cb-row' }, [
           button('Check for changes now', async () => {
@@ -686,38 +719,57 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
     headUpdate();
   };
 
-  // ── city signs ────────────────────────────────────────────────────────
+  // ── kingdom signs (and, during a capital event, the visiting kingdoms' flags) ──
   const signs = el('div', { class: 'cb-signs', attrs: { 'aria-hidden': 'true' } });
   let signKey = '';
-  const signFlag = document.createElement('canvas');
-  let signFlagUrl = '';
-  let signFlagFor = -1;
+  const flagUrls = new Map<string, string>();
+  let flagsFor = -1;
+  /** A realm's flag as a small picture for its sign (made again when anything changed). */
+  const flagUrl = (r: Realm, id: string): string => {
+    if (flagsFor !== version) {
+      flagsFor = version;
+      flagUrls.clear();
+    }
+    let url = flagUrls.get(id);
+    if (url) return url;
+    const cv = document.createElement('canvas');
+    cv.width = 36;
+    cv.height = 24;
+    const g = cv.getContext('2d');
+    if (g) drawFlag(g, 36, 24, r.flag, () => (flagUrls.delete(id), (signKey = '')));
+    url = cv.toDataURL();
+    flagUrls.set(id, url);
+    return url;
+  };
+  /** The capital event on now (null: none). Every kingdom sends visitors while it lasts. */
+  let gathering: Holiday | null = null;
+  const capitalOf = (): City | null => country.cities.find((c) => c.id === country.capital) ?? null;
+  const sign = (k: City, at: [number, number, number], w: number, h: number, extra: string, text: string): HTMLElement[] => {
+    const [x, y] = view.worldToScreen([at[0], at[1] * CELL_H + 1.4, at[2]]);
+    if (x < -80 || y < -40 || x > w + 80 || y > h + 40) return [];
+    const node = el('button', { class: `lc-card cb-sign${extra}`, attrs: { type: 'button', title: `${k.name}: open its settings` }, on: { click: () => ((editing = k.id), api.open('cities')) } }, [
+      el('img', { attrs: { src: flagUrl(k, k.id), alt: '' } }),
+      el('span', { text }),
+    ]);
+    node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+    return [node];
+  };
   const placeSigns = (): void => {
     const town = host.currentTown();
     const cam = view.getCamera();
     const w = view.canvas.clientWidth, h = view.canvas.clientHeight;
-    const key = `${version}:${town}:${cam.yaw}:${cam.pitch}:${cam.zoom}:${cam.target.join(',')}:${w}x${h}`;
+    const key = `${version}:${town}:${gathering?.id}:${cam.yaw}:${cam.pitch}:${cam.zoom}:${cam.target.join(',')}:${w}x${h}`;
     if (key === signKey) return;
     signKey = key;
-    if (signFlagFor !== version) {
-      signFlagFor = version;
-      signFlag.width = 36;
-      signFlag.height = 24;
-      const g = signFlag.getContext('2d');
-      if (g) drawFlag(g, 36, 24, country.flag, () => ((signFlagFor = -1), (signKey = '')));
-      signFlagUrl = signFlag.toDataURL();
-    }
+    const capital = capitalOf();
     const here = country.cities.filter((c) => c.town === town);
+    // A capital event: the other kingdoms' visitors stand in a ring around the capital's sign.
+    const visitors = gathering && capital && capital.town === town ? country.cities.filter((c) => c !== capital) : [];
     signs.replaceChildren(
-      ...here.flatMap((c) => {
-        const [x, y] = view.worldToScreen([c.at[0], c.at[1] * CELL_H + 1.4, c.at[2]]);
-        if (x < -80 || y < -40 || x > w + 80 || y > h + 40) return [];
-        const sign = el('button', { class: `lc-card cb-sign${country.capital === c.id ? ' cb-capital' : ''}`, attrs: { type: 'button', title: `${c.name}: open its facts` }, on: { click: () => api.open('cities') } }, [
-          el('img', { attrs: { src: signFlagUrl, alt: '' } }),
-          el('span', { text: (country.capital === c.id ? '★ ' : '') + c.name }),
-        ]);
-        sign.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
-        return [sign];
+      ...here.flatMap((c) => sign(c, c.at, w, h, country.capital === c.id ? ' cb-capital' : '', (country.capital === c.id ? '★ ' : '') + c.name)),
+      ...visitors.flatMap((k, i) => {
+        const a = (i / visitors.length) * Math.PI * 2;
+        return sign(k, [capital!.at[0] + Math.cos(a) * 5, capital!.at[1], capital!.at[2] + Math.sin(a) * 5], w, h, ' cb-visitor', `${k.name} is here`);
       }),
     );
   };
@@ -726,13 +778,32 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
   const banner = el('div', { class: 'lc-card cb-banner', attrs: { hidden: '', role: 'status' } });
   const confetti = el('div', { class: 'cb-confetti', attrs: { 'aria-hidden': 'true' } });
   let partyEnd = 0;
-  party = (h: Holiday): void => {
-    banner.replaceChildren(el('strong', { text: `${daysUntil(h.date) === 0 ? 'Today is' : 'Celebrating'} ${h.name} in ${whereText(country, h)}!` }), ...(h.about ? [el('span', { text: h.about })] : []));
+  party = (h: Holiday, where: string, kingdom: City | null): void => {
+    const capital = capitalOf();
+    // A country event with no kingdom of its own is held in the capital, and every kingdom comes.
+    const grand = !kingdom && !!capital && country.cities.length > 1;
+    gathering = grand ? h : null;
+    signKey = '';
+    const away = grand && capital!.town !== host.currentTown();
+    banner.replaceChildren(
+      el('strong', { text: grand ? `${h.name} in the capital, ${capital!.name}! Every kingdom has come.` : `${daysUntil(h.date) === 0 ? 'Today is' : 'Celebrating'} ${h.name} in ${where}!` }),
+      ...(h.about ? [el('span', { text: h.about })] : []),
+      ...(grand ? [iconButton('close', 'End the event', { class: 'lc-round cb-banner-close', on: { click: () => (clearTimeout(partyEnd), (gathering = null), (signKey = ''), banner.setAttribute('hidden', ''), confetti.replaceChildren()) } })] : []),
+      ...(grand ? [el('small', { text: `Guests: ${country.cities.filter((c) => c !== capital).map((c) => c.name).join(', ')}` })] : []),
+      ...(away && capital!.town
+        ? [button('Travel to watch', () => {
+            const why = host.goTo(capital!);
+            if (why) host.toast(why);
+            else banner.querySelector('button')?.remove();
+          }, true)]
+        : []),
+    );
     banner.removeAttribute('hidden');
-    const city = country.cities.find((c) => c.id === h.city) ?? country.cities.find((c) => c.id === country.capital);
+    const city = kingdom ?? capital;
     if (city && city.town === host.currentTown()) host.goTo(city);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const colors = [...country.flag.colors, '#ffd96e'];
+      // A kingdom's holiday rains its own colours.
+      const colors = [...(kingdom ?? country).flag.colors, '#ffd96e'];
       confetti.replaceChildren(
         ...Array.from({ length: 70 }, (_, i) => {
           const bit = el('i');
@@ -743,9 +814,11 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
     }
     clearTimeout(partyEnd);
     partyEnd = window.setTimeout(() => {
+      gathering = null;
+      signKey = '';
       banner.setAttribute('hidden', '');
       confetti.replaceChildren();
-    }, 12_000);
+    }, grand ? 120_000 : 12_000);
   };
   const checkToday = (): void => {
     const today = holidaysToday(country);
@@ -756,7 +829,8 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
     } catch {
       // no session storage: the party may come again on a reload, which is fine
     }
-    party(today[0]!);
+    const first = today[0]!;
+    party(first.holiday, first.where, first.kingdom);
   };
   setTimeout(checkToday, 2500);
   setInterval(checkToday, 60_000);
@@ -766,7 +840,16 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
     async cities() {
       if (link && Date.now() - lastPoll > 8000) await poll();
       const codes = Object.fromEntries((await host.islands()).map((i) => [i.id, i.code]));
-      return country.cities.map((c) => ({ id: c.id, name: c.name, author: c.author, capital: country.capital === c.id, lift: c.lift, code: (c.town && codes[c.town]) || remote[c.id] || '' }));
+      const event = gathering;
+      return country.cities.map((c) => ({
+        id: c.id,
+        name: c.name,
+        author: c.author,
+        capital: country.capital === c.id,
+        lift: c.lift,
+        code: (c.town && codes[c.town]) || remote[c.id] || '',
+        note: event ? (country.capital === c.id ? `Hosting ${event.name}` : `Travelling to the capital for ${event.name}`) : '',
+      }));
     },
     canArrange: isAdmin,
     move(id, to) {

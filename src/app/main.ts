@@ -447,6 +447,11 @@ countryBuilder = createCountryBuilder(
       return [Math.round(at[0] * 10) / 10, Math.round(at[1] * 10) / 10, Math.round(at[2] * 10) / 10];
     },
     goTo(city) {
+      // A kingdom's island flies the kingdom's own colour (set before it opens, so it is dressed in it).
+      if (city.town !== keeper.current) {
+        countryCloth = nearestCloth(city.flag.colors[0]);
+        chooseTownColor(countryCloth);
+      }
       const why = openKept(city.town);
       if (why) return why;
       setTimeout(() => ui?.glideTo(city.at, 2.4), 60);
@@ -487,7 +492,7 @@ countryBuilder = createCountryBuilder(
     },
     toast: (text) => ui?.feedback.toast(text),
     changed(c) {
-      const cloth = nearestCloth(c.flag.colors[0]);
+      const cloth = nearestCloth((c.cities.find((k) => k.town === keeper.current) ?? c).flag.colors[0]);
       if (cloth === countryCloth) return;
       const first = countryCloth === null;
       countryCloth = cloth;

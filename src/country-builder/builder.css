@@ -249,7 +249,7 @@ textarea.cb-input {
   display: grid;
   gap: 2px;
   max-width: min(480px, calc(100% - 40px));
-  padding: 9px 16px;
+  padding: 9px 40px 9px 16px;
   text-align: center;
   font-size: 13px;
   background: color-mix(in srgb, var(--lc-pick) 55%, var(--lc-card));
@@ -510,4 +510,49 @@ textarea.cb-input {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #8a5a00;
+}
+
+/* kingdoms */
+.cb-kingdom-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.cb-kingdom-name canvas {
+  border: 1.2px solid var(--lc-ink);
+  border-radius: 2px;
+}
+.cb-kingdom-facts {
+  margin: 2px 0 6px;
+}
+.cb-kingdom-head {
+  align-items: center;
+  margin-bottom: 8px;
+}
+.cb-subhead {
+  margin: 16px 0 6px;
+}
+.cb-capital-tag,
+.cb-is-capital {
+  background: #fff3c4;
+}
+.cb-is-capital {
+  border-color: #b8860b;
+}
+/* a visiting kingdom during a capital event */
+.cb-visitor {
+  font-size: 11px;
+  opacity: 0.92;
+  background: #fff3c4;
+}
+.cb-isle-note {
+  color: #8a5a00;
+  font-weight: 600;
+}
+
+/* the banner is already placed absolutely, so the close button sits in its corner */
+.cb-banner-close {
+  position: absolute;
+  top: 2px;
+  right: 2px;
 }

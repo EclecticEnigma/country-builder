@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { blankCountry } from './country';
+import { blankCountry, blankKingdom } from './country';
 import { create, respond, type SharedRecord, type Tools } from './shared';
 
 let n = 0;
 const tools: Tools = { hash: async (t) => `h(${t})`, secret: (len) => String(++n).padStart(len, 'S') };
-const city = (id: string, name: string) => ({ id, name, town: 't-' + id, at: [1, 1, 1] as [number, number, number], mayor: '', founded: '', motto: '', facts: '', author: '', lift: 0 });
+const city = (id: string, name: string) => ({ ...blankKingdom(blankCountry(), 't-' + id, [1, 1, 1]), id, name });
 
 async function made(): Promise<{ rec: SharedRecord; pin: string; keys: Record<string, string> }> {
   const c = blankCountry();

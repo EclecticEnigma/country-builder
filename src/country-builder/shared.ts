@@ -96,9 +96,9 @@ export async function respond(rec: SharedRecord, req: any, tools: Tools): Promis
 
   if (action === 'addCity') {
     const fields = cityFields(req.city);
-    if (!fields) return fail(400, 'That city could not be read.');
-    if (rec.country.cities.length >= MAX_CITIES) return fail(409, `This country is full (${MAX_CITIES} cities).`);
-    if (!isCode(req.island)) return fail(400, 'That city has no island.');
+    if (!fields) return fail(400, 'That kingdom could not be read.');
+    if (rec.country.cities.length >= MAX_CITIES) return fail(409, `This country is full (${MAX_CITIES} kingdoms).`);
+    if (!isCode(req.island)) return fail(400, 'That kingdom has no island.');
     if (codesSize(rec.codes) + req.island.length > MAX_CODES) return fail(413, 'The country has no room for another island.');
     const id = rec.country.cities.some((c) => c.id === fields.id) ? tools.secret(10) : fields.id;
     const key = tools.secret(16);
@@ -115,10 +115,10 @@ export async function respond(rec: SharedRecord, req: any, tools: Tools): Promis
   if (action === 'updateCity') {
     const id = String(req.id ?? '');
     const city = rec.country.cities.find((c) => c.id === id);
-    if (!city) return fail(404, 'That city is no longer in the country.');
+    if (!city) return fail(404, 'That kingdom is no longer in the country.');
     const owner = rec.keys[id] !== undefined && (await tools.hash(String(req.key ?? ''))) === rec.keys[id];
     const admin = !owner && (await tools.hash(String(req.pin ?? ''))) === rec.pin;
-    if (!owner && !admin) return fail(403, 'Only the city’s maker or the admin can change it.');
+    if (!owner && !admin) return fail(403, 'Only the kingdom’s maker or the admin can change it.');
     const next: SharedRecord = structuredClone(rec);
     const at = next.country.cities.findIndex((c) => c.id === id);
     const fields = req.city ? cityFields({ ...req.city, id }) : null;

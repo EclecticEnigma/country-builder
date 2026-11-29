@@ -19,24 +19,8 @@ export interface Holiday {
   about: string;
 }
 
-export interface City {
-  id: string;
-  name: string;
-  /** The My towns id of the island the city is on. */
-  town: string;
-  /** Where the city's name stands: [x, level, z] in grid units. */
-  at: [number, number, number];
-  mayor: string;
-  founded: string;
-  motto: string;
-  facts: string;
-  /** Who made the city (a player's name, when cities come from several players). */
-  author: string;
-  /** How far up (-1) or down (1) the island sits in the country view's line. */
-  lift: number;
-}
-
-export interface Country {
+/** What a country and each of its kingdoms both have: a name, a leader, a flag, facts and holidays. */
+export interface Realm {
   name: string;
   leaderTitle: string;
   leader: string;
@@ -47,9 +31,26 @@ export interface Country {
   animal: string;
   anthem: string;
   facts: string;
-  capital: string;
   flag: { pattern: FlagPattern; colors: [string, string, string]; symbol: string; picture: string };
   holidays: Holiday[];
+}
+
+/** A kingdom of the country (called a city in the code): a realm of its own on its own island. */
+export interface City extends Realm {
+  id: string;
+  /** The My towns id of the island the kingdom is on. */
+  town: string;
+  /** Where the kingdom's sign stands: [x, level, z] in grid units. */
+  at: [number, number, number];
+  /** Who made the kingdom (a player's name, when kingdoms come from several players). */
+  author: string;
+  /** Kept from an older country view (raise or lower in its line); unused now. */
+  lift: number;
+}
+
+export interface Country extends Realm {
+  /** The kingdom that is the capital. */
+  capital: string;
   cities: City[];
 }
 
@@ -68,53 +69,53 @@ export const PATTERNS: Record<FlagPattern, string> = {
 
 export const newId = (): string => Math.random().toString(36).slice(2, 10);
 
+const blankRealm = (name: string, leaderTitle: string, flag: Realm['flag']): Realm => ({
+  name,
+  leaderTitle,
+  leader: '',
+  motto: '',
+  founded: '',
+  language: '',
+  currency: '',
+  animal: '',
+  anthem: '',
+  facts: '',
+  flag,
+  holidays: [],
+});
+
 export function blankCountry(): Country {
-  return {
-    name: 'My Country',
-    leaderTitle: 'Leader',
-    leader: '',
-    motto: '',
-    founded: '',
-    language: '',
-    currency: '',
-    animal: '',
-    anthem: '',
-    facts: '',
-    capital: '',
-    flag: { pattern: 'across', colors: ['#c8423b', '#fdfaf3', '#3a5fcd'], symbol: '★', picture: '' },
-    holidays: [],
-    cities: [],
-  };
+  return { ...blankRealm('My Country', 'Leader', { pattern: 'across', colors: ['#c8423b', '#fdfaf3', '#3a5fcd'], symbol: '★', picture: '' }), capital: '', cities: [] };
+}
+
+/** A new kingdom: its flag starts from the country's colours. */
+export function blankKingdom(c: Country, town: string, at: [number, number, number]): City {
+  const [a, b, d] = c.flag.colors;
+  return { ...blankRealm(`Kingdom ${c.cities.length + 1}`, 'Ruler', { pattern: 'down', colors: [d, b, a], symbol: '♛', picture: '' }), id: newId(), town, at, author: '', lift: 0 };
 }
 
 const str = (v: unknown, max = 600): string => (typeof v === 'string' ? v.slice(0, max) : '');
 const hex = (v: unknown, fallback: string): string => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback);
 const mmdd = (v: unknown): string => (typeof v === 'string' && /^\d\d-\d\d$/.test(v) ? v : '');
 
-/** Anything read from storage or a file, made into a whole, safe Country. */
-export function cleanCountry(raw: unknown): Country {
-  const base = blankCountry();
-  if (!raw || typeof raw !== 'object') return base;
-  const r = raw as Record<string, any>;
+const cleanHolidays = (raw: unknown, cityIds: Set<string>): Holiday[] =>
+  (Array.isArray(raw) ? raw : []).slice(0, 60).map((h: any) => ({
+    id: str(h?.id, 20) || newId(),
+    name: str(h?.name, 60) || 'Holiday',
+    date: mmdd(h?.date),
+    city: cityIds.has(str(h?.city, 20)) ? str(h?.city, 20) : '',
+    about: str(h?.about, 300),
+  }));
+
+/** The fields a country and a kingdom share, made safe. */
+function cleanRealm(r: Record<string, any>, base: Realm, cityIds: Set<string>): Realm {
   const f = (r.flag ?? {}) as Record<string, any>;
   const colors = Array.isArray(f.colors) ? f.colors : [];
-  const cities: City[] = (Array.isArray(r.cities) ? r.cities : []).slice(0, 60).map((c: any) => ({
-    id: str(c?.id, 20) || newId(),
-    name: str(c?.name, 60) || 'New city',
-    town: str(c?.town, 60),
-    at: Array.isArray(c?.at) && c.at.length === 3 && c.at.every((n: unknown) => typeof n === 'number' && isFinite(n)) ? [c.at[0], c.at[1], c.at[2]] : [24, 1, 24],
-    mayor: str(c?.mayor, 60),
-    founded: str(c?.founded, 60),
-    motto: str(c?.motto, 120),
-    facts: str(c?.facts, 1200),
-    author: str(c?.author, 60),
-    lift: typeof c?.lift === 'number' && isFinite(c.lift) ? Math.max(-1, Math.min(1, c.lift)) : 0,
-  }));
-  const cityIds = new Set(cities.map((c) => c.id));
   return {
     name: str(r.name, 60) || base.name,
     leaderTitle: str(r.leaderTitle, 40) || base.leaderTitle,
-    leader: str(r.leader, 60),
+    // An older kingdom (a city) had a mayor: they lead it now.
+    leader: str(r.leader, 60) || str(r.mayor, 60),
     motto: str(r.motto, 120),
     founded: str(r.founded, 60),
     language: str(r.language, 60),
@@ -122,7 +123,6 @@ export function cleanCountry(raw: unknown): Country {
     animal: str(r.animal, 60),
     anthem: str(r.anthem, 120),
     facts: str(r.facts, 2000),
-    capital: cityIds.has(str(r.capital, 20)) ? str(r.capital, 20) : '',
     flag: {
       pattern: (Object.keys(PATTERNS) as FlagPattern[]).includes(f.pattern) ? f.pattern : base.flag.pattern,
       colors: [hex(colors[0], base.flag.colors[0]), hex(colors[1], base.flag.colors[1]), hex(colors[2], base.flag.colors[2])],
@@ -130,15 +130,26 @@ export function cleanCountry(raw: unknown): Country {
       // A picture is a small JPEG or PNG the game made itself (see shrinkPicture).
       picture: typeof f.picture === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(f.picture) && f.picture.length < 200_000 ? f.picture : '',
     },
-    holidays: (Array.isArray(r.holidays) ? r.holidays : []).slice(0, 60).map((h: any) => ({
-      id: str(h?.id, 20) || newId(),
-      name: str(h?.name, 60) || 'Holiday',
-      date: mmdd(h?.date),
-      city: cityIds.has(str(h?.city, 20)) ? str(h?.city, 20) : '',
-      about: str(h?.about, 300),
-    })),
-    cities,
+    holidays: cleanHolidays(r.holidays, cityIds),
   };
+}
+
+/** Anything read from storage or a file, made into a whole, safe Country. */
+export function cleanCountry(raw: unknown): Country {
+  const base = blankCountry();
+  if (!raw || typeof raw !== 'object') return base;
+  const r = raw as Record<string, any>;
+  const none = new Set<string>();
+  const cities: City[] = (Array.isArray(r.cities) ? r.cities : []).slice(0, 60).map((c: any, i: number) => ({
+    ...cleanRealm(c ?? {}, { ...blankKingdom(base, '', [24, 1, 24]), name: `Kingdom ${i + 1}` }, none),
+    id: str(c?.id, 20) || newId(),
+    town: str(c?.town, 60),
+    at: Array.isArray(c?.at) && c.at.length === 3 && c.at.every((n: unknown) => typeof n === 'number' && isFinite(n)) ? [c.at[0], c.at[1], c.at[2]] : [24, 1, 24],
+    author: str(c?.author, 60),
+    lift: typeof c?.lift === 'number' && isFinite(c.lift) ? Math.max(-1, Math.min(1, c.lift)) : 0,
+  }));
+  const cityIds = new Set(cities.map((c) => c.id));
+  return { ...cleanRealm(r, base, cityIds), capital: cityIds.has(str(r.capital, 20)) ? str(r.capital, 20) : '', cities };
 }
 
 export function loadCountry(storage: Pick<Storage, 'getItem'> | null): Country | null {
@@ -182,9 +193,13 @@ export function daysUntil(mmdd: string, now = new Date()): number {
   return Math.round((next.getTime() - today.getTime()) / 86_400_000);
 }
 
-export function holidaysToday(c: Country, now = new Date()): Holiday[] {
+/** Today's holidays: the country's, then each kingdom's own, with where they are kept. */
+export function holidaysToday(c: Country, now = new Date()): { holiday: Holiday; where: string; kingdom: City | null }[] {
   const t = todayMMDD(now);
-  return c.holidays.filter((h) => h.date === t);
+  return [
+    ...c.holidays.filter((h) => h.date === t).map((holiday) => ({ holiday, where: whereText(c, holiday), kingdom: c.cities.find((k) => k.id === holiday.city) ?? null })),
+    ...c.cities.flatMap((k) => k.holidays.filter((h) => h.date === t).map((holiday) => ({ holiday, where: k.name, kingdom: k }))),
+  ];
 }
 
 export function whereText(c: Country, h: Holiday): string {

@@ -23,6 +23,8 @@ export interface GalleryCity {
   author: string;
   capital: boolean;
   lift: number;
+  /** What it is doing now (a capital event), or ''. */
+  note: string;
   /** The island's share code; '' while it has not come yet. */
   code: string;
 }
@@ -91,10 +93,10 @@ export function createCountryGallery(host: GalleryHost): { el: HTMLElement; open
   const count = el('span', { class: 'cb-muted' });
   const close = iconButton('close', 'Close the country view', { class: 'lc-round', on: { click: () => api.close() } });
   const head = el('div', { class: 'lc-card cb-world-head' }, [titleFlag, el('div', {}, [titleName, count]), close]);
-  const prev = el('div', { class: 'lc-card cb-arrow cb-arrow-left' }, [iconButton('left', 'The cities before', { class: 'lc-round', on: { click: () => turn(-1) } })]);
-  const next = el('div', { class: 'lc-card cb-arrow cb-arrow-right' }, [iconButton('right', 'The next cities', { class: 'lc-round', on: { click: () => turn(1) } })]);
+  const prev = el('div', { class: 'lc-card cb-arrow cb-arrow-left' }, [iconButton('left', 'The kingdom before', { class: 'lc-round', on: { click: () => turn(-1) } })]);
+  const next = el('div', { class: 'lc-card cb-arrow cb-arrow-right' }, [iconButton('right', 'The next kingdom', { class: 'lc-round', on: { click: () => turn(1) } })]);
   const strip = el('div', { class: 'cb-strip' }, slots.map((s) => s.box));
-  const empty = el('p', { class: 'lc-card cb-world-empty', text: 'No cities yet. Add one in My country → Cities.' });
+  const empty = el('p', { class: 'lc-card cb-world-empty', text: 'No kingdoms yet. Add one in My country → Kingdoms.' });
   const root = el('div', { class: 'cb-world', attrs: { hidden: '', role: 'dialog', 'aria-label': 'Country view', 'data-ui': 'country-view' } }, [strip, empty, head, prev, next]);
   root.addEventListener('keydown', (e) => {
     e.stopPropagation();
@@ -157,7 +159,7 @@ export function createCountryGallery(host: GalleryHost): { el: HTMLElement; open
     page = Math.min(page, pages() - 1);
     const from = page * n;
     const shownCities = cities.slice(from, from + n);
-    count.textContent = cities.length ? ` · cities ${from + 1}–${from + shownCities.length} of ${cities.length}` : '';
+    count.textContent = cities.length ? ` · kingdom ${from + 1} of ${cities.length}` : '';
     titleName.textContent = host.title();
     titleFlag.replaceChildren(host.flag());
     prev.toggleAttribute('hidden', page === 0);
@@ -170,9 +172,10 @@ export function createCountryGallery(host: GalleryHost): { el: HTMLElement; open
       if (!city) return;
       slot.box.classList.toggle('cb-main', city.capital);
       slot.label.replaceChildren(
-        ...(city.capital ? [el('span', { class: 'cb-main-tag', text: '★ Capital city' })] : []),
+        ...(city.capital ? [el('span', { class: 'cb-main-tag', text: '★ Capital' })] : []),
         el('strong', { text: city.name }),
         ...(city.author ? [el('small', { text: `by ${city.author}` })] : []),
+        ...(city.note ? [el('small', { class: 'cb-isle-note', text: city.note })] : []),
         ...(city.code ? [] : [el('small', { text: 'Its island has not come yet…' })]),
       );
       slot.label.onclick = (): void => {
