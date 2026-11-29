@@ -1403,7 +1403,7 @@ export function createInterface(host: InterfaceHost): Interface {
   // ...and a stick at the bottom right (touch screens, or a mouse): drag its knob around the circle to slide the map.
   const STICK_R = 46;
   const panKnob = el('div', { class: 'lc-fly-knob' });
-  const panStick = el('div', { class: 'lc-pan-stick', attrs: { 'data-ui': 'pan-stick', 'aria-label': 'Drag to move around the map', role: 'slider' } }, [panKnob]);
+  const panStick = el('div', { class: 'lc-pan-stick', attrs: { 'data-ui': 'pan-stick', 'aria-label': t('Drag to move around the map'), role: 'slider' } }, [panKnob]);
   let stickVec: [number, number] = [0, 0];
   let stickId: number | null = null;
   const stickMove = (e: PointerEvent): void => {
