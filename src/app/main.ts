@@ -81,7 +81,7 @@ const newSeed = (): number => hash(Date.now() | 0, 'island', Math.floor(Math.ran
 // Before anything says a word: ?lang= (a preview), the player's choice in the menu, the browser's languages.
 await loadLanguage(pickLang({ param: new URLSearchParams(location.search).get('lang'), chosen: storage()?.getItem(LANG_KEY), browser: navigator.languages ?? [navigator.language], path: location.pathname }));
 // The tab's name in the player's language (a link shared in another opens with that language's title).
-document.title = t('Little City: A hand-drawn city builder in your browser');
+document.title = 'Country Builder: built on Little City';
 
 // ── which town ───────────────────────────────────────────────────────────
 const params = new URLSearchParams(location.search);
