@@ -1,7 +1,7 @@
 // Country Builder, on top of Little City: the player's country. Adds
 //  - a badge under the menu button with the country's flag and name,
 //  - a "My country" sheet: the country's facts and flag, its cities, its
-//    holidays, and saving the whole country (download, or send to Gmail),
+//    holidays, and saving the whole country (download a file, open it again),
 //  - a sign with each city's name over the island it stands on,
 //  - a party with confetti on a holiday's day (or when asked).
 // It keeps to the game's own look (ui.css: lc-card, lc-pop, lc-text-btn).
@@ -9,6 +9,7 @@
 import { CELL_H } from '@/core/grid';
 import type { TownView } from '@/render/api';
 import { el, iconButton } from '@/ui/dom';
+import { icon } from '@/ui/icons';
 import './builder.css';
 import {
   blankCountry,
@@ -37,8 +38,10 @@ export interface CountryHost {
   storage(): Storage | null;
   /** The My towns id of the island on screen (null: not a kept town yet). */
   currentTown(): string | null;
-  /** Every kept island, with its share code, after saving the one on screen. */
-  islands(): Promise<IslandOut[]>;
+  /** Every kept island, with its share code and picture, after saving the one on screen. */
+  islands(): Promise<(IslandOut & { thumb?: string })[]>;
+  /** Grows a new city on a new island of its own; its My towns id once grown (null: not kept). */
+  newCity(): Promise<string | null>;
   /** The point in the middle of the view, [x, level, z]. */
   viewTarget(): [number, number, number];
   /** Opens the city's island if need be and looks at it; a reason if it cannot. */
@@ -205,77 +208,112 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
     ];
   };
 
-  // Cities tab
+  // Cities tab: every city is an island tile of its own.
   let islandNames: Record<string, string> = {};
+  let islandThumbs: Record<string, string> = {};
+  let growing = false;
+  const addCity = (town: string): City => {
+    const city: City = { id: newId(), name: `New city ${country.cities.length + 1}`, town, at: host.viewTarget(), mayor: '', founded: '', motto: '', facts: '' };
+    country.cities.push(city);
+    if (!country.capital) country.capital = city.id;
+    changed();
+    return city;
+  };
+  const focusCity = (city: City): void => {
+    api.open('cities');
+    const input = body.querySelector(`[data-city="${city.id}"] input`) as HTMLInputElement | null;
+    input?.scrollIntoView({ block: 'center' });
+    input?.select();
+  };
   const citiesTab = (): HTMLElement[] => {
     const here = host.currentTown();
-    const add = button('Add a city in the middle of the screen', () => {
-      const town = host.currentTown();
-      if (!town) return host.toast('Build something on this island first, so it is kept in My towns.');
-      const city: City = { id: newId(), name: `New city ${country.cities.length + 1}`, town, at: host.viewTarget(), mayor: '', founded: '', motto: '', facts: '' };
-      country.cities.push(city);
-      if (!country.capital) country.capital = city.id;
-      changed();
-      show('cities');
-      (body.querySelector(`[data-city="${city.id}"] input`) as HTMLInputElement | null)?.select();
+    const hereIsCity = !!here && country.cities.some((c) => c.town === here);
+    const grow = button(growing ? 'Growing a new city…' : 'Add a new city', async () => {
+      if (growing) return;
+      growing = true;
+      api.close();
+      host.toast('A new city is growing on its own island.');
+      const town = await host.newCity();
+      growing = false;
+      if (!town) return host.toast('The new city could not be kept. Build something on it, then use "Make this island a city".');
+      const city = addCity(town);
+      host.toast(`${city.name} is ready. Give it a name in My country.`);
+      focusCity(city);
     }, true);
+    if (growing) grow.disabled = true;
+    const claim =
+      here && !hereIsCity
+        ? button('Make this island a city', () => {
+            focusCity(addCity(here));
+          })
+        : null;
     const cards = country.cities.map((city) => {
-      const node = el('div', { class: 'cb-card', attrs: { 'data-city': city.id } });
+      const node = el('div', { class: 'cb-card cb-city', attrs: { 'data-city': city.id } });
       const name = el('input', { class: 'cb-input cb-name', attrs: { type: 'text', maxlength: '60', value: city.name, 'aria-label': 'City name' } });
       name.addEventListener('input', () => {
         city.name = name.value.trim() || 'New city';
         changed();
       });
-      const where = city.town === here ? 'On this island' : `On ${islandNames[city.town] ?? 'another island'}`;
+      const onScreen = city.town === here;
       const isCapital = country.capital === city.id;
+      const goThere = (): void => {
+        const why = host.goTo(city);
+        if (why) host.toast(why);
+        else api.close();
+      };
+      const thumb = islandThumbs[city.town];
+      const pic = el('button', { class: 'cb-tile', attrs: { type: 'button', 'aria-label': `Go to ${city.name}` }, on: { click: goThere } });
+      if (thumb) pic.append(el('img', { attrs: { src: thumb, alt: '', draggable: 'false' } }));
+      else pic.innerHTML = icon('island');
       node.append(
-        el('div', { class: 'cb-card-head' }, [name, el('span', { class: isCapital ? 'lc-town-tag' : 'cb-muted', text: isCapital ? '★ Capital' : where })]),
-        el('div', { class: 'cb-row' }, [
-          button('Go there', () => {
-            const why = host.goTo(city);
-            if (why) host.toast(why);
-            else api.close();
-          }),
-          button('Move to middle of screen', () => {
-            const town = host.currentTown();
-            if (!town) return host.toast('Build something on this island first.');
-            city.town = town;
-            city.at = host.viewTarget();
-            changed();
-            show('cities');
-          }),
-          isCapital ? null : button('Make capital', () => ((country.capital = city.id), changed(), show('cities'))),
-          button('Delete', () => {
-            node.append(
-              el('div', { class: 'lc-town-ask' }, [
-                el('p', { text: `Delete ${city.name}?` }),
-                el('small', { text: 'The buildings stay. Only the name and facts go.' }),
-                el('div', { class: 'lc-confirm-buttons' }, [
-                  button('Delete', () => {
-                    country.cities = country.cities.filter((c) => c !== city);
-                    if (country.capital === city.id) country.capital = '';
-                    for (const h of country.holidays) if (h.city === city.id) h.city = '';
-                    changed();
-                    show('cities');
-                  }, true),
-                  button('Keep it', () => node.querySelector('.lc-town-ask')?.remove()),
+        pic,
+        el('div', { class: 'cb-city-main' }, [
+          el('div', { class: 'cb-card-head' }, [
+            name,
+            el('span', { class: isCapital ? 'lc-town-tag' : 'cb-muted', text: isCapital ? '★ Capital' : onScreen ? 'On screen now' : (islandNames[city.town] ?? '') }),
+          ]),
+          el('div', { class: 'cb-row' }, [
+            onScreen ? null : button('Go there', goThere),
+            onScreen
+              ? button('Move its sign here', () => {
+                  city.at = host.viewTarget();
+                  changed();
+                  host.toast(`${city.name}’s sign moved to the middle of the screen.`);
+                })
+              : null,
+            isCapital ? null : button('Make capital', () => ((country.capital = city.id), changed(), show('cities'))),
+            button('Delete', () => {
+              node.append(
+                el('div', { class: 'lc-town-ask' }, [
+                  el('p', { text: `Delete ${city.name}?` }),
+                  el('small', { text: 'Its island stays in My towns. Only the city’s name and facts go.' }),
+                  el('div', { class: 'lc-confirm-buttons' }, [
+                    button('Delete', () => {
+                      country.cities = country.cities.filter((c) => c !== city);
+                      if (country.capital === city.id) country.capital = '';
+                      for (const h of country.holidays) if (h.city === city.id) h.city = '';
+                      changed();
+                      show('cities');
+                    }, true),
+                    button('Keep it', () => node.querySelector('.lc-town-ask')?.remove()),
+                  ]),
                 ]),
-              ]),
-            );
-          }),
-        ]),
-        el('div', { class: 'cb-grid' }, [
-          field('Mayor', () => city.mayor, (v) => (city.mayor = v)),
-          field('Founded', () => city.founded, (v) => (city.founded = v)),
-          field('Motto', () => city.motto, (v) => (city.motto = v), { max: 120, wide: true }),
-          field('Facts', () => city.facts, (v) => (city.facts = v), { area: true }),
+              );
+            }),
+          ]),
+          el('div', { class: 'cb-grid' }, [
+            field('Mayor', () => city.mayor, (v) => (city.mayor = v)),
+            field('Founded', () => city.founded, (v) => (city.founded = v)),
+            field('Motto', () => city.motto, (v) => (city.motto = v), { max: 120, wide: true }),
+            field('Facts', () => city.facts, (v) => (city.facts = v), { area: true }),
+          ]),
         ]),
       );
       return node;
     });
     return [
-      el('p', { class: 'cb-note', text: 'A city is a named place on one of your islands. Build a few houses, look at them, then add a city there. A country can have many cities, close together or on other islands.' }),
-      el('div', { class: 'cb-row' }, [add]),
+      el('p', { class: 'cb-note', text: 'Every city is an island tile of its own, so your country grows one tile at a time. Add a new city to grow one, or turn the island on screen into a city.' }),
+      el('div', { class: 'cb-row' }, [grow, claim]),
       ...(cards.length ? cards : [el('p', { class: 'cb-empty', text: 'No cities yet.' })]),
     ];
   };
@@ -337,7 +375,7 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
     const wanted = new Set(country.cities.map((c) => c.town));
     const here = host.currentTown();
     if (here) wanted.add(here);
-    const text = JSON.stringify(countryFile(country, all.filter((i) => wanted.has(i.id))), null, 1);
+    const text = JSON.stringify(countryFile(country, all.filter((i) => wanted.has(i.id)).map(({ id, name, code }) => ({ id, name, code }))), null, 1);
     return new File([text], fileNameOf(country), { type: 'application/json' });
   };
   const saveFile = (f: File): void => {
@@ -346,24 +384,6 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  };
-  const sendToGmail = async (): Promise<void> => {
-    const f = await pack();
-    // A phone or a Chromebook can hand the file straight to Gmail through the share sheet.
-    if (navigator.canShare?.({ files: [f] })) {
-      try {
-        await navigator.share({ files: [f], title: `${country.name} (Country Builder)`, text: `My country ${country.name}. Open it in Country Builder: My country, Save, Open a country file.` });
-        return;
-      } catch (e) {
-        if ((e as Error).name === 'AbortError') return;
-      }
-    }
-    // Elsewhere Gmail cannot be handed a file from a web page: the file is saved, and a new email opened to attach it to.
-    saveFile(f);
-    const subject = encodeURIComponent(`${country.name}: my Country Builder country`);
-    const text = encodeURIComponent(`Attach the file ${f.name} from your Downloads folder, then send this to yourself.\n\nTo open it again: Country Builder, My country, Save, Open a country file.`);
-    window.open(`https://mail.google.com/mail/?view=cm&fs=1&su=${subject}&body=${text}`, '_blank', 'noopener');
-    host.toast(`Saved ${f.name}. Attach it to the email that opened.`);
   };
   fileIn.addEventListener('change', async () => {
     const f = fileIn.files?.[0];
@@ -392,16 +412,11 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
     }
   });
   const saveTab = (): HTMLElement[] => [
-    el('p', { class: 'cb-note', text: `Saving keeps everything about ${country.name}: its facts, flag, holidays, cities, and the islands they stand on. Your country is also kept in this browser by itself.` }),
+    el('p', { class: 'cb-note', text: `Saving keeps everything about ${country.name}: its facts, flag, holidays, cities, and the islands they stand on. Your country is also kept on this device by itself.` }),
     el('div', { class: 'cb-card' }, [
       el('h3', { text: 'Download' }),
-      el('p', { class: 'cb-muted', text: 'A .json file you can keep, put in Google Drive, or send to a friend.' }),
+      el('p', { class: 'cb-muted', text: 'Saves a .json file to this device.' }),
       el('div', { class: 'cb-row' }, [button('Download country file', async () => saveFile(await pack()), true)]),
-    ]),
-    el('div', { class: 'cb-card' }, [
-      el('h3', { text: 'Send to my Gmail' }),
-      el('p', { class: 'cb-muted', text: 'On a phone or Chromebook this opens the share sheet: choose Gmail. On a computer it saves the file and opens a new Gmail message to attach it to.' }),
-      el('div', { class: 'cb-row' }, [button('Send to Gmail', () => void sendToGmail(), true)]),
     ]),
     el('div', { class: 'cb-card' }, [
       el('h3', { text: 'Open a country file' }),
@@ -409,7 +424,6 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
       el('div', { class: 'cb-row' }, [button('Open a country file', () => fileIn.click()), fileIn]),
     ]),
 
-    el('p', { class: 'cb-muted', html: 'Country Builder is built on <a href="https://littlecity.io/" target="_blank" rel="noopener">Little City</a> by Derek Yao (MIT license).' }),
   ];
 
   const show = (next: Tab): void => {
@@ -513,6 +527,7 @@ export function createCountryBuilder(host: CountryHost, view: TownView): Country
       back.removeAttribute('hidden');
       void host.islands().then((all) => {
         islandNames = Object.fromEntries(all.map((i) => [i.id, i.name]));
+        islandThumbs = Object.fromEntries(all.filter((i) => i.thumb).map((i) => [i.id, i.thumb!]));
         if (api.isOpen && tab === 'cities') show('cities');
       });
       show(next ?? tab);

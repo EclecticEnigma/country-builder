@@ -13,7 +13,7 @@ import { decodeTown, encodeTown, type DecodeResult } from '@/world/save';
 export const LINK_LIMIT = 6000;
 /** The URL fragment that carries a town: `#t=<code>`. */
 export const LINK_PREFIX = '#t=';
-export const TOWN_FILE_NAME = 'my-town.littlecity';
+export const TOWN_FILE_NAME = 'my-town.town';
 
 /**
  * The share link for a town, or null if it is too big for one. It opens at the sharer's language's address

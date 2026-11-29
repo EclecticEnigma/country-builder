@@ -81,7 +81,7 @@ const newSeed = (): number => hash(Date.now() | 0, 'island', Math.floor(Math.ran
 // Before anything says a word: ?lang= (a preview), the player's choice in the menu, the browser's languages.
 await loadLanguage(pickLang({ param: new URLSearchParams(location.search).get('lang'), chosen: storage()?.getItem(LANG_KEY), browser: navigator.languages ?? [navigator.language], path: location.pathname }));
 // The tab's name in the player's language (a link shared in another opens with that language's title).
-document.title = 'Country Builder: built on Little City';
+document.title = 'Country Builder';
 
 // ── which town ───────────────────────────────────────────────────────────
 const params = new URLSearchParams(location.search);
@@ -257,7 +257,7 @@ function leaving(): void {
 }
 /** The world when the last growth finished: growing again over it is another try, not a new town. */
 let grownWorld: World | null = null;
-const fileName = (name: string): string => `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'my-town'}.littlecity`;
+const fileName = (name: string): string => `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'my-town'}.town`;
 
 function leaveSpecialTown(): void {
   scn = undefined;
@@ -373,6 +373,7 @@ ui = createInterface({
   },
   grown() {
     grownWorld = game.world;
+    cityGrown?.();
   },
   myCountry: () => countryBuilder?.open(),
   towns: {
@@ -419,6 +420,8 @@ function nearestCloth(hex: string): number {
   return best;
 }
 let countryCloth: number | null = null;
+/** A new city's island is growing: called once it has grown (and is kept in My towns). */
+let cityGrown: (() => void) | null = null;
 /** Opens a kept island by its My towns id; a reason if it cannot. */
 function openKept(id: string): string | null {
   if (autosave.enabled && keeper.current === id) return null;
@@ -435,7 +438,7 @@ countryBuilder = createCountryBuilder(
     currentTown: () => (autosave.enabled ? keeper.current : null),
     async islands() {
       leaving();
-      return (await keeper.list()).map((town) => ({ id: town.id, name: town.name, code: town.code }));
+      return (await keeper.list()).map((town) => ({ id: town.id, name: town.name, code: town.code, thumb: town.thumb }));
     },
     viewTarget() {
       const at = view.getCamera().target;
@@ -465,6 +468,21 @@ countryBuilder = createCountryBuilder(
       }
       return ids;
     },
+    newCity() {
+      return new Promise<string | null>((resolve) => {
+        const done = (): void => {
+          cityGrown = null;
+          clearTimeout(giveUp);
+          autosave.schedule();
+          autosave.flush();
+          resolve(autosave.enabled ? keeper.current : null);
+        };
+        // A growth the player stopped never says it has grown: whatever was built by then is the city.
+        const giveUp = setTimeout(done, 90_000);
+        cityGrown = done;
+        ui?.growCity();
+      });
+    },
     toast: (text) => ui?.feedback.toast(text),
     changed(c) {
       const cloth = nearestCloth(c.flag.colors[0]);
@@ -479,7 +497,7 @@ countryBuilder = createCountryBuilder(
   view,
 );
 ui.el.append(...countryBuilder.els);
-if (keeper.savedUnreadable) ui.feedback.toast(t('Your last town could not be opened by this version of Little City. It is kept safe in My towns.'));
+if (keeper.savedUnreadable) ui.feedback.toast(t('Your last town could not be opened by this version of Country Builder. It is kept safe in My towns.'));
 
 // ── analytics (src/app/analytics.ts) ─────────────────────────────────────
 const gpu = view.gpu?.() ?? '';

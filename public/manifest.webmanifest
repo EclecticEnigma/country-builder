@@ -1,7 +1,7 @@
 {
-  "name": "Little City",
-  "short_name": "Little City",
-  "description": "A hand-drawn town diorama builder. Place a few blocks, watch them turn into a town, then watch it come to life.",
+  "name": "Country Builder",
+  "short_name": "Country Builder",
+  "description": "Build your own country: cities, a flag, holidays and a hand-drawn island to grow them on.",
   "start_url": "/",
   "scope": "/",
   "display": "fullscreen",

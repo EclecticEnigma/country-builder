@@ -125,7 +125,7 @@ describe('share codec', () => {
       expect(r.ok, String(code)).toBe(false);
       expect(!r.ok && r.reason).toMatch(/\.$/);
     }
-    expect(decodeTown('TEMJ' + good.slice(4))).toEqual({ ok: false, reason: 'This town was made by a different version of Little City.' });
+    expect(decodeTown('TEMJ' + good.slice(4))).toEqual({ ok: false, reason: 'This town was made by a different version of Country Builder.' });
     // Every truncation and every single-character corruption is refused or decodes to a valid town.
     for (let n = 0; n < good.length; n++) expect(decodeTown(good.slice(0, n)).ok).toBe(false);
     for (let i = 0; i < good.length; i += 3) {

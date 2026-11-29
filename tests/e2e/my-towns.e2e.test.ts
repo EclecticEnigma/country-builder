@@ -105,7 +105,7 @@ describe('My towns', () => {
 
     // Opening it says why not, and the sheet stays.
     await page.click('[data-town="lost-one"] [data-towns="open"]');
-    await page.waitForFunction(`[...document.querySelectorAll('[data-ui="toast"]')].some((t) => t.textContent.includes('newer Little City'))`);
+    await page.waitForFunction(`[...document.querySelectorAll('[data-ui="toast"]')].some((t) => t.textContent.includes('newer Country Builder'))`);
     expect(await page.locator('[data-ui="towns"]:not([hidden])').count()).toBe(1);
     expect(errors).toEqual([]);
   });

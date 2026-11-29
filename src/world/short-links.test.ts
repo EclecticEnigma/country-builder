@@ -136,8 +136,8 @@ describe('version 5 links', () => {
 
   test('a section bit nobody knows yet (bit 2, promised to the island size) is "a different version"', () => {
     const w = towns[2]!.w;
-    expect(decodeTown(encodeRanged(w, 1 << 2))).toEqual({ ok: false, reason: 'This town was made by a different version of Little City.' });
-    expect(decodeTown(encodeRanged(w, 1 << 5))).toEqual({ ok: false, reason: 'This town was made by a different version of Little City.' });
+    expect(decodeTown(encodeRanged(w, 1 << 2))).toEqual({ ok: false, reason: 'This town was made by a different version of Country Builder.' });
+    expect(decodeTown(encodeRanged(w, 1 << 5))).toEqual({ ok: false, reason: 'This town was made by a different version of Country Builder.' });
   });
 
   test.runIf(FULL)('a 600-block town encodes and decodes well inside a click (50 ms)', () => {

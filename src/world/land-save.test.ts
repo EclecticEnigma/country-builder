@@ -129,6 +129,6 @@ describe('saving the reshaped land', () => {
     const all = new Uint8Array(head.length + packed.length);
     all.set(head);
     all.set(packed, head.length);
-    expect(decodeTown(toBase64Url(all))).toEqual({ ok: false, reason: 'This town was made by a different version of Little City.' });
+    expect(decodeTown(toBase64Url(all))).toEqual({ ok: false, reason: 'This town was made by a different version of Country Builder.' });
   });
 });

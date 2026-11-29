@@ -116,6 +116,8 @@ export interface Interface {
   dressed(dressing: DressingPlan, shape?: ShapePlan): void;
   /** L57: glides the camera to look at a place (as Escape glides back to the whole island). */
   glideTo(target: readonly [number, number, number], zoom?: number): void;
+  /** Country Builder: grows a town on a new island (the menu's grow on a new island, any kind). */
+  growCity(): void;
   /** Call once per frame, just before the town is drawn (after dressed(), so the ghost can yield to a dressing). */
   beforeRender(): void;
   /** Call once per frame, after the town has been drawn. */
@@ -1643,6 +1645,10 @@ export function createInterface(host: InterfaceHost): Interface {
       fly.dressed(dressing);
       ghostPace.heavy();
       dressedThisFrame = true;
+    },
+    growCity() {
+      leaveForNewIsland();
+      grow(shown);
     },
     glideTo(target, zoom) {
       const now = view.getCamera();

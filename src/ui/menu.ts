@@ -107,7 +107,7 @@ export function createMenu(actions: MenuActions): Menu {
     class: 'lc-round',
     attrs: { 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'data-ui': 'menu-button' },
   });
-  const file = el('input', { attrs: { type: 'file', accept: '.littlecity,.txt,text/plain', hidden: '', 'data-ui': 'town-file' } });
+  const file = el('input', { attrs: { type: 'file', accept: '.town,.littlecity,.txt,text/plain', hidden: '', 'data-ui': 'town-file' } });
   file.addEventListener('change', () => {
     const chosen = file.files?.[0];
     file.value = '';

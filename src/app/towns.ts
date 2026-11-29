@@ -258,7 +258,7 @@ export function createKeeper(opts: KeeperOptions): Keeper {
       const entry = cache.get(id);
       if (!entry) return { ok: false, reason: t('That town is not here any more.') };
       const result = decodeTown(entry.code);
-      if (!result.ok) return { ok: false, reason: t('{reason} It is kept here; a newer Little City may open it.', { reason: say(result.reason) }) };
+      if (!result.ok) return { ok: false, reason: t('{reason} It is kept here; a newer Country Builder may open it.', { reason: say(result.reason) }) };
       api.current = id;
       pendingName = null;
       writeSaved(entry.code, id);

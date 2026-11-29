@@ -103,16 +103,16 @@ export function maybeWelcome(root: HTMLElement, host: WelcomeHost): Welcome {
         },
       },
     });
-    card = el('div', { class: 'lc-card lc-welcome lc-welcome-mini', attrs: { 'data-ui': 'welcome', role: 'status', 'aria-label': t('Welcome to Little City') } }, [said, skip, empty()]);
+    card = el('div', { class: 'lc-card lc-welcome lc-welcome-mini', attrs: { 'data-ui': 'welcome', role: 'status', 'aria-label': t('Welcome to Country Builder') } }, [said, skip, empty()]);
     over.append(card);
     window.addEventListener('pointerdown', outside, true);
   };
   const show = (): void => {
     const over = host.compact?.() ?? null;
     if (over) return showCompact(over);
-    card = el('div', { class: 'lc-card lc-welcome', attrs: { 'data-ui': 'welcome', role: 'status', 'aria-label': t('Welcome to Little City') } }, [
+    card = el('div', { class: 'lc-card lc-welcome', attrs: { 'data-ui': 'welcome', role: 'status', 'aria-label': t('Welcome to Country Builder') } }, [
       iconButton('close', t('Close'), { class: 'lc-welcome-close', attrs: { 'data-ui': 'welcome-close' }, on: { click: remove } }),
-      el('strong', { text: t('Welcome to Little City') }),
+      el('strong', { text: t('Welcome to Country Builder') }),
       el('p', { text: t('Here is a town to start you off. Build on it, change it, or begin with an empty island.') }),
       el('button', {
         class: 'lc-text-btn',

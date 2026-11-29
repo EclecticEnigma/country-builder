@@ -108,9 +108,9 @@ const VERSION_5 = 5;
 /** Section flags (versions 4 and 5) and the kind codes are codec5.ts's: one list for every version. */
 const KNOWN_SECTIONS = SECTION_LAND | SECTION_RUINS;
 
-const NOT_A_TOWN = phrase('This is not a Little City town.');
+const NOT_A_TOWN = phrase('This is not a Country Builder town.');
 const DAMAGED = phrase('This town link is damaged or incomplete.');
-const OTHER_VERSION = phrase('This town was made by a different version of Little City.');
+const OTHER_VERSION = phrase('This town was made by a different version of Country Builder.');
 
 // ───────────────────────────────────────────────────────────── bytes ──
 
