@@ -41,6 +41,8 @@ export interface MenuActions {
   newIsland(kind: IslandKind | null, signal: AbortSignal): Work;
   /** My towns: every town the player has made. Left out of the menu when absent. */
   myTowns?(): void;
+  /** Alamara Land: the player's country (src/alamara). Left out of the menu when absent. */
+  myCountry?(): void;
   shareLink(): void;
   postcard(): void;
   downloadTown(): void;
@@ -293,6 +295,7 @@ export function createMenu(actions: MenuActions): Menu {
       ...(actions.guide && actions.showGuide?.() ? [item('guide', 'guide', t('Almanac'), actions.guide)] : []),
       item('grow', 'grow', t('Grow a town'), showGrow, true),
       el('div', { class: 'lc-menu-rule' }),
+      ...(actions.myCountry ? [item('country', 'flag', t('My country'), actions.myCountry)] : []),
       ...(actions.myTowns ? [item('towns', 'towns', t('My towns'), actions.myTowns)] : []),
       item('new', 'island', t('New island'), showIslandKinds, true),
       item('share', 'share', t('Share link'), actions.shareLink),

@@ -43,11 +43,18 @@ export function columnSteps(a: CellKey, b: CellKey): number {
   return Math.abs(keyX(a) - keyX(b)) + Math.abs(keyZ(a) - keyZ(b));
 }
 
+/** Alamara Land: the player's country colour, when they have one (an index into the cloth colours). */
+let chosenColor: number | null = null;
+export function chooseTownColor(index: number | null): void {
+  chosenColor = index;
+}
+
 /**
  * The colour every flag, banner and bunting of one town shares: an index into the cloth colours
  * (src/parts/props/kit.ts, clothColors). Never the green: a green flag is lost against the grass.
  */
 export function townColor(seed: number): number {
+  if (chosenColor !== null) return chosenColor;
   const strong = [0, 2, 3, 4, 6, 0, 3];
   return strong[hash(seed, 'town-colour') % strong.length]!;
 }

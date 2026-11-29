@@ -1,0 +1,281 @@
+/* Alamara Land: the country badge, the My country sheet, the city signs and
+   the holiday party. Built on the game's own look (ui.css): paper cards, ink
+   lines, nothing quite straight. */
+
+.al-flag {
+  display: block;
+  border: 1.2px solid var(--lc-ink);
+  border-radius: 2px 3px 2px 3px;
+  flex: none;
+}
+.al-flag-big {
+  border-width: 1.6px;
+  box-shadow: 1.5px 2.5px 0 var(--lc-shadow);
+}
+
+/* badge under the menu and guide buttons */
+.al-badge {
+  position: absolute;
+  top: calc(104px + env(safe-area-inset-top));
+  left: calc(10px + env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 220px;
+  padding: 5px 10px 5px 6px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--lc-ink);
+  cursor: pointer;
+}
+.al-badge:hover {
+  background: color-mix(in srgb, var(--lc-pick) 30%, var(--lc-card));
+}
+.al-badge-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lc-phone .al-badge {
+  top: calc(58px + env(safe-area-inset-top));
+}
+
+/* the sheet */
+.al-sheet {
+  width: min(760px, 100%);
+}
+.al-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.al-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 4px 10px;
+}
+.al-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px;
+  margin: -4px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.al-flagbox {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-start;
+}
+.al-flagtools {
+  flex: 1 1 260px;
+  display: grid;
+  gap: 8px;
+}
+.al-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px 12px;
+}
+.al-field {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  font-size: 12px;
+}
+.al-field > span {
+  opacity: 0.75;
+}
+.al-wide {
+  grid-column: 1 / -1;
+}
+.al-input {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--lc-ink);
+  background: var(--lc-paper);
+  border: 1.3px solid color-mix(in srgb, var(--lc-ink) 55%, transparent);
+  border-radius: 8px 7px 9px 6px;
+  padding: 6px 8px;
+  min-width: 0;
+  box-sizing: border-box;
+  width: 100%;
+}
+textarea.al-input {
+  resize: vertical;
+  font-weight: 500;
+}
+.al-input:focus-visible,
+.al-color:focus-visible,
+.al-sign:focus-visible,
+.al-badge:focus-visible {
+  outline: 2px dashed var(--lc-ink);
+  outline-offset: 2px;
+}
+.al-name {
+  font-size: 16px;
+  font-weight: 700;
+  background: transparent;
+  border-color: transparent;
+}
+.al-name:hover,
+.al-name:focus {
+  border-color: color-mix(in srgb, var(--lc-ink) 55%, transparent);
+  background: var(--lc-paper);
+}
+.al-colors {
+  display: flex;
+  gap: 6px;
+}
+.al-color {
+  width: 44px;
+  height: 30px;
+  padding: 1px;
+  border: 1.3px solid var(--lc-ink);
+  border-radius: 6px;
+  background: var(--lc-card);
+  cursor: pointer;
+}
+.al-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.al-card {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  background: color-mix(in srgb, var(--lc-paper) 55%, var(--lc-card));
+  border: 1.3px solid var(--lc-ink);
+  border-radius: 12px 10px 13px 9px / 10px 13px 9px 12px;
+}
+.al-card h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.al-card p {
+  margin: 0;
+}
+.al-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.al-card-head .al-name {
+  flex: 1;
+}
+.al-muted {
+  font-size: 12px;
+  opacity: 0.72;
+}
+.al-note {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  opacity: 0.85;
+}
+.al-empty {
+  margin: 8px 0;
+  text-align: center;
+  opacity: 0.65;
+}
+.al-ask {
+  background: color-mix(in srgb, var(--lc-pick) 35%, var(--lc-card));
+}
+
+/* city signs over the island */
+.al-signs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none !important;
+  overflow: hidden;
+}
+.al-sign {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 4px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--lc-ink);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.al-sign img {
+  width: 18px;
+  height: 12px;
+  border: 1px solid var(--lc-ink);
+  border-radius: 1px;
+}
+.al-sign::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 1.6px;
+  height: 7px;
+  background: var(--lc-ink);
+}
+.al-capital {
+  font-size: 14px;
+  background: color-mix(in srgb, var(--lc-pick) 45%, var(--lc-card));
+}
+
+/* holiday party */
+.al-banner {
+  position: absolute;
+  top: calc(60px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 2px;
+  max-width: min(480px, calc(100% - 40px));
+  padding: 9px 16px;
+  text-align: center;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--lc-pick) 55%, var(--lc-card));
+}
+.lc-phone .al-banner {
+  top: calc(104px + env(safe-area-inset-top));
+}
+.al-banner strong {
+  font-size: 16px;
+}
+.al-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none !important;
+}
+.al-confetti i {
+  position: absolute;
+  top: -12px;
+  width: 7px;
+  height: 11px;
+  border: 1px solid rgba(58, 47, 42, 0.5);
+  border-radius: 1px;
+  animation: al-fall linear forwards;
+}
+@keyframes al-fall {
+  to {
+    transform: translate(var(--sway), 105vh) rotate(540deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .al-confetti {
+    display: none;
+  }
+}

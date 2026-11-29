@@ -607,6 +607,11 @@ const DRAWINGS: Record<string, string> = {
     `<g stroke-width="2.6"><path d="M13.4 14.6 L15.4 39.2 L32.8 39.4 L34.8 14.4 Z" fill="${C.white}"/>` +
     `<path d="M9.6 14.4 L38.6 14"/><path d="M19 13.8 L19.6 9.2 L28.6 9 L29.2 13.8"/>` +
     `<path stroke-width="2" d="M20.6 20.2 L21.2 33.6 M27.6 20.2 L27 33.6"/></g>`,
+  // Alamara Land, My country: a flag on a pole.
+  flag:
+    `<path stroke-width="2.6" d="M13 41 L13.4 7.6"/>` +
+    `<path stroke-width="2.4" d="M13.4 9 Q20 6.4 26 9.4 Q32 12.2 38.4 9.6 L38.2 25.4 Q32 28 26 25.2 Q20 22.4 13.4 25 Z" fill="${C.red}"/>` +
+    `<path stroke-width="1.8" d="M25.6 13.4 L26.8 16.6 L30.2 16.8 L27.6 18.8 L28.6 22 L25.8 20 L23 21.8 L24 18.6 L21.4 16.6 L24.8 16.6 Z" fill="${C.yellow}"/>`,
   download: `<g stroke-width="2.6"><path d="M24 8 L24.1 28 M16 20.6 L24.1 28.6 L32 20.6"/><path d="M9 30.4 L9.2 39.4 L39 39.2 L39.2 30.2"/></g>`,
   open: `<g stroke-width="2.6"><path d="M24 30 L24.1 9 M16 16.6 L24.1 8.6 L32 16.6"/><path d="M9 30.4 L9.2 39.4 L39 39.2 L39.2 30.2"/></g>`,
   'sound-on':

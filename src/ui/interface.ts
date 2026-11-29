@@ -89,6 +89,8 @@ export interface InterfaceHost {
   openTown(world: World): void;
   /** Added by My towns: every town the player has made (src/app/towns.ts). Without it, no menu entry. */
   towns?: Omit<TownsHost, 'newIsland'>;
+  /** Alamara Land: opens the My country sheet (src/alamara). */
+  myCountry?: () => void;
   /** The town's numbers on screen (src/ui/stats): whether they show, and the player's choice. Without it, no menu entry. */
   stats?: { readonly on: boolean; set(on: boolean): void };
   /** A town is about to be grown on the island on screen: its kind ("A harbour town"), and whether it replaces one still growing. */
@@ -467,6 +469,7 @@ export function createInterface(host: InterfaceHost): Interface {
       });
     },
     ...(host.language ? { language: host.language } : {}),
+    ...(host.myCountry ? { myCountry: host.myCountry } : {}),
     ...(towns ? { myTowns: () => void towns.open() } : {}),
     shareLink: () => void share(),
     postcard: () => void postcard(),

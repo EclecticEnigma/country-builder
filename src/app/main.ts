@@ -45,7 +45,10 @@ import { download, townFromHash, townPicture } from '@/ui/files';
 import { dressDue, onlyStartingTrees } from '@/ui/growth';
 import { isPhone } from '@/ui/dom';
 import { createInterface, type Interface } from '@/ui/interface';
-import { loadTown } from '@/world/save';
+import { decodeTown, loadTown } from '@/world/save';
+import { createAlamara, type Alamara } from '@/alamara/alamara';
+import { chooseTownColor } from '@/rules/decoration/lib';
+import { clothColors } from '@/parts/props/kit';
 import { frameDrawn, slowDevice, startAnalytics, track, townShown } from './analytics';
 import { setLifeLow } from '@/life/quality';
 import { createAutosave } from './autosave';
@@ -142,6 +145,7 @@ let signals: TownSignals = createSignals(start.world.seed);
 applyCalendar(signals, params.get('season') ?? scn?.season, params.get('weather') ?? scn?.weather, params.get('settle') === '1' || (scn !== undefined && (scn.season !== undefined || scn.weather !== undefined)));
 let life: LifeRuntime = createLife(view.stage, signals);
 let ui: Interface | null = null;
+let alamara: Alamara | null = null;
 let note: SceneNote | null = null;
 const statsWatch = createStatsWatch({ shape: () => game.shape });
 let statsStrip: ReturnType<typeof createStatsStrip> | null = null;
@@ -370,6 +374,7 @@ ui = createInterface({
   grown() {
     grownWorld = game.world;
   },
+  myCountry: () => alamara?.open(),
   towns: {
     async list() {
       leaving();
@@ -394,6 +399,86 @@ ui = createInterface({
     },
   },
 });
+// ── Alamara Land (src/alamara): the player's country, its cities and holidays ──
+/** The cloth colour (an index into clothColors) nearest the country's first flag colour. */
+function nearestCloth(hex: string): number {
+  const rgb = (h: string): number[] => {
+    const n = parseInt(h.replace('#', '').slice(0, 6), 16);
+    return [n >> 16, (n >> 8) & 255, n & 255];
+  };
+  const [r, g, b] = rgb(hex);
+  let best = 0, bestD = Infinity;
+  clothColors().forEach((c, i) => {
+    const [r2, g2, b2] = rgb(c);
+    const d = (r - r2!) ** 2 + (g - g2!) ** 2 + (b - b2!) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  });
+  return best;
+}
+let countryCloth: number | null = null;
+/** Opens a kept island by its My towns id; a reason if it cannot. */
+function openKept(id: string): string | null {
+  if (autosave.enabled && keeper.current === id) return null;
+  leaving();
+  const result = keeper.open(id);
+  if (!result.ok) return result.reason;
+  leaveSpecialTown();
+  open(townOf(result.world));
+  return null;
+}
+alamara = createAlamara(
+  {
+    storage,
+    currentTown: () => (autosave.enabled ? keeper.current : null),
+    async islands() {
+      leaving();
+      return (await keeper.list()).map((town) => ({ id: town.id, name: town.name, code: town.code }));
+    },
+    viewTarget() {
+      const at = view.getCamera().target;
+      return [Math.round(at[0] * 10) / 10, Math.round(at[1] * 10) / 10, Math.round(at[2] * 10) / 10];
+    },
+    goTo(city) {
+      const why = openKept(city.town);
+      if (why) return why;
+      setTimeout(() => ui?.glideTo(city.at, 2.4), 60);
+      return null;
+    },
+    async importIslands(islands) {
+      const ids: Record<string, string> = {};
+      for (const island of islands) {
+        const decoded = decodeTown(island.code);
+        if (!decoded.ok) continue;
+        leaving();
+        keeper.detach();
+        leaveSpecialTown();
+        open(townOf(decoded.world));
+        autosave.schedule();
+        autosave.flush();
+        if (keeper.current) {
+          keeper.rename(keeper.current, island.name);
+          ids[island.id] = keeper.current;
+        }
+      }
+      return ids;
+    },
+    toast: (text) => ui?.feedback.toast(text),
+    changed(c) {
+      const cloth = nearestCloth(c.flag.colors[0]);
+      if (cloth === countryCloth) return;
+      const first = countryCloth === null;
+      countryCloth = cloth;
+      chooseTownColor(cloth);
+      // The town's flags and banners take the new colour: dressed again, as a town opened afresh is.
+      if (!first) open(townOf(game.world));
+    },
+  },
+  view,
+);
+ui.el.append(...alamara.els);
 if (keeper.savedUnreadable) ui.feedback.toast(t('Your last town could not be opened by this version of Little City. It is kept safe in My towns.'));
 
 // ── analytics (src/app/analytics.ts) ─────────────────────────────────────
@@ -545,6 +630,7 @@ function frame(now: number): void {
     dismissLoader();
   }
   ui?.frame();
+  alamara?.frame();
   // L57, L63: a note when a wedding, a beach day or another scene is on (one at a time, now and then).
   if (ui) (note ??= sceneNote(ui)).update(view.stage);
   // The strip at the top right: how many live here, how happy they are, something silly.
