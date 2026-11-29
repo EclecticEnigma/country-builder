@@ -43,7 +43,7 @@ export function columnSteps(a: CellKey, b: CellKey): number {
   return Math.abs(keyX(a) - keyX(b)) + Math.abs(keyZ(a) - keyZ(b));
 }
 
-/** Alamara Land: the player's country colour, when they have one (an index into the cloth colours). */
+/** Country Builder: the player's country colour, when they have one (an index into the cloth colours). */
 let chosenColor: number | null = null;
 export function chooseTownColor(index: number | null): void {
   chosenColor = index;

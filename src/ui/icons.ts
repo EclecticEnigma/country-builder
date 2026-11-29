@@ -607,7 +607,7 @@ const DRAWINGS: Record<string, string> = {
     `<g stroke-width="2.6"><path d="M13.4 14.6 L15.4 39.2 L32.8 39.4 L34.8 14.4 Z" fill="${C.white}"/>` +
     `<path d="M9.6 14.4 L38.6 14"/><path d="M19 13.8 L19.6 9.2 L28.6 9 L29.2 13.8"/>` +
     `<path stroke-width="2" d="M20.6 20.2 L21.2 33.6 M27.6 20.2 L27 33.6"/></g>`,
-  // Alamara Land, My country: a flag on a pole.
+  // Country Builder, My country: a flag on a pole.
   flag:
     `<path stroke-width="2.6" d="M13 41 L13.4 7.6"/>` +
     `<path stroke-width="2.4" d="M13.4 9 Q20 6.4 26 9.4 Q32 12.2 38.4 9.6 L38.2 25.4 Q32 28 26 25.2 Q20 22.4 13.4 25 Z" fill="${C.red}"/>` +

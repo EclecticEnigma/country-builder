@@ -1,4 +1,4 @@
-// Alamara Land: drawing a country's flag on a 2D canvas (the settings sheet,
+// Country Builder: drawing a country's flag on a 2D canvas (the settings sheet,
 // the corner badge, the city name signs). A flag is a pattern in three
 // colours with a symbol, or a picture the player chose.
 
@@ -99,7 +99,7 @@ export function drawFlag(g: CanvasRenderingContext2D, w: number, h: number, flag
 }
 
 /** A flag as a canvas element, w×h CSS pixels, sharp on a dense screen. */
-export function flagCanvas(w: number, h: number, flag: Country['flag'], cls = 'al-flag'): HTMLCanvasElement {
+export function flagCanvas(w: number, h: number, flag: Country['flag'], cls = 'cb-flag'): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.className = cls;
   paintFlag(cv, w, h, flag);

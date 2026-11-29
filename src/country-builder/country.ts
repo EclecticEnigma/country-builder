@@ -1,4 +1,4 @@
-// Alamara Land (added on top of Little City): the player's country. A
+// Country Builder (added on top of Little City): the player's country. A
 // country has its facts (name, leader, flag, holidays) and its cities. A city
 // is a named place on one of the player's islands (a My towns entry), so a
 // country can hold several cities on one island, apart from each other, and
@@ -49,8 +49,8 @@ export interface Country {
   cities: City[];
 }
 
-export const COUNTRY_KEY = 'alamara.country.v1';
-export const FILE_KIND = 'alamara-country';
+export const COUNTRY_KEY = 'country-builder.country.v1';
+export const FILE_KIND = 'country-builder';
 
 export const SYMBOLS = ['', '★', '☀', '☾', '▲', '◆', '♛', '✿', '⚓', '❄', '♥', '✦', '⚔', '☘', '♞', '⛰'];
 export const PATTERNS: Record<FlagPattern, string> = {

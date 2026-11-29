@@ -46,7 +46,7 @@ import { dressDue, onlyStartingTrees } from '@/ui/growth';
 import { isPhone } from '@/ui/dom';
 import { createInterface, type Interface } from '@/ui/interface';
 import { decodeTown, loadTown } from '@/world/save';
-import { createAlamara, type Alamara } from '@/alamara/alamara';
+import { createCountryBuilder, type CountryBuilder } from '@/country-builder/builder';
 import { chooseTownColor } from '@/rules/decoration/lib';
 import { clothColors } from '@/parts/props/kit';
 import { frameDrawn, slowDevice, startAnalytics, track, townShown } from './analytics';
@@ -145,7 +145,7 @@ let signals: TownSignals = createSignals(start.world.seed);
 applyCalendar(signals, params.get('season') ?? scn?.season, params.get('weather') ?? scn?.weather, params.get('settle') === '1' || (scn !== undefined && (scn.season !== undefined || scn.weather !== undefined)));
 let life: LifeRuntime = createLife(view.stage, signals);
 let ui: Interface | null = null;
-let alamara: Alamara | null = null;
+let countryBuilder: CountryBuilder | null = null;
 let note: SceneNote | null = null;
 const statsWatch = createStatsWatch({ shape: () => game.shape });
 let statsStrip: ReturnType<typeof createStatsStrip> | null = null;
@@ -374,7 +374,7 @@ ui = createInterface({
   grown() {
     grownWorld = game.world;
   },
-  myCountry: () => alamara?.open(),
+  myCountry: () => countryBuilder?.open(),
   towns: {
     async list() {
       leaving();
@@ -399,7 +399,7 @@ ui = createInterface({
     },
   },
 });
-// ── Alamara Land (src/alamara): the player's country, its cities and holidays ──
+// ── Country Builder (src/country-builder): the player's country, its cities and holidays ──
 /** The cloth colour (an index into clothColors) nearest the country's first flag colour. */
 function nearestCloth(hex: string): number {
   const rgb = (h: string): number[] => {
@@ -429,7 +429,7 @@ function openKept(id: string): string | null {
   open(townOf(result.world));
   return null;
 }
-alamara = createAlamara(
+countryBuilder = createCountryBuilder(
   {
     storage,
     currentTown: () => (autosave.enabled ? keeper.current : null),
@@ -478,7 +478,7 @@ alamara = createAlamara(
   },
   view,
 );
-ui.el.append(...alamara.els);
+ui.el.append(...countryBuilder.els);
 if (keeper.savedUnreadable) ui.feedback.toast(t('Your last town could not be opened by this version of Little City. It is kept safe in My towns.'));
 
 // ── analytics (src/app/analytics.ts) ─────────────────────────────────────
@@ -630,7 +630,7 @@ function frame(now: number): void {
     dismissLoader();
   }
   ui?.frame();
-  alamara?.frame();
+  countryBuilder?.frame();
   // L57, L63: a note when a wedding, a beach day or another scene is on (one at a time, now and then).
   if (ui) (note ??= sceneNote(ui)).update(view.stage);
   // The strip at the top right: how many live here, how happy they are, something silly.

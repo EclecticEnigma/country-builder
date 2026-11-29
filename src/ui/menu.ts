@@ -41,7 +41,7 @@ export interface MenuActions {
   newIsland(kind: IslandKind | null, signal: AbortSignal): Work;
   /** My towns: every town the player has made. Left out of the menu when absent. */
   myTowns?(): void;
-  /** Alamara Land: the player's country (src/alamara). Left out of the menu when absent. */
+  /** Country Builder: the player's country (src/country-builder). Left out of the menu when absent. */
   myCountry?(): void;
   shareLink(): void;
   postcard(): void;

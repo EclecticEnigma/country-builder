@@ -89,7 +89,7 @@ export interface InterfaceHost {
   openTown(world: World): void;
   /** Added by My towns: every town the player has made (src/app/towns.ts). Without it, no menu entry. */
   towns?: Omit<TownsHost, 'newIsland'>;
-  /** Alamara Land: opens the My country sheet (src/alamara). */
+  /** Country Builder: opens the My country sheet (src/country-builder). */
   myCountry?: () => void;
   /** The town's numbers on screen (src/ui/stats): whether they show, and the player's choice. Without it, no menu entry. */
   stats?: { readonly on: boolean; set(on: boolean): void };

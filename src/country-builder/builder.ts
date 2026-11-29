@@ -9,7 +9,7 @@
 import { CELL_H } from '@/core/grid';
 import type { TownView } from '@/render/api';
 import { el, iconButton } from '@/ui/dom';
-import './alamara.css';
+import './builder.css';
 import {
   blankCountry,
   cleanCountry,
@@ -50,7 +50,7 @@ export interface CountryHost {
   changed(c: Country): void;
 }
 
-export interface Alamara {
+export interface CountryBuilder {
   readonly els: HTMLElement[];
   country(): Country;
   open(tab?: Tab): void;
@@ -68,7 +68,7 @@ const TABS: [Tab, string][] = [
   ['save', 'Save'],
 ];
 
-export function createAlamara(host: CountryHost, view: TownView): Alamara {
+export function createCountryBuilder(host: CountryHost, view: TownView): CountryBuilder {
   let country: Country = loadCountry(host.storage()) ?? blankCountry();
   let version = 0;
   let saveTimer = 0;
@@ -86,8 +86,8 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
 
   // ── badge ─────────────────────────────────────────────────────────────
   const badgeFlag = flagCanvas(30, 20, country.flag);
-  const badgeName = el('span', { class: 'al-badge-name' });
-  const badge = el('button', { class: 'lc-card al-badge', attrs: { type: 'button', 'data-ui': 'country', title: 'My country' }, on: { click: () => api.open() } }, [badgeFlag, badgeName]);
+  const badgeName = el('span', { class: 'cb-badge-name' });
+  const badge = el('button', { class: 'lc-card cb-badge', attrs: { type: 'button', 'data-ui': 'country', title: 'My country' }, on: { click: () => api.open() } }, [badgeFlag, badgeName]);
   const badgeUpdate = (): void => {
     paintFlag(badgeFlag, 30, 20, country.flag);
     badgeName.textContent = country.name;
@@ -95,13 +95,13 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
 
   // ── sheet ─────────────────────────────────────────────────────────────
   let tab: Tab = 'country';
-  const body = el('div', { class: 'al-body' });
-  const tabBar = el('div', { class: 'al-tabs', attrs: { role: 'tablist' } });
+  const body = el('div', { class: 'cb-body' });
+  const tabBar = el('div', { class: 'cb-tabs', attrs: { role: 'tablist' } });
   const close = iconButton('close', 'Close', { class: 'lc-round lc-towns-close', on: { click: () => api.close() } });
   const headFlag = flagCanvas(36, 24, country.flag);
   const headName = el('h2');
-  const panel = el('div', { class: 'lc-pop lc-towns al-sheet', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'My country' } }, [
-    el('div', { class: 'lc-towns-head' }, [el('div', { class: 'al-head' }, [headFlag, el('div', {}, [headName, el('small', { text: 'Your country: its facts, cities and holidays.' })])]), close]),
+  const panel = el('div', { class: 'lc-pop lc-towns cb-sheet', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'My country' } }, [
+    el('div', { class: 'lc-towns-head' }, [el('div', { class: 'cb-head' }, [headFlag, el('div', {}, [headName, el('small', { text: 'Your country: its facts, cities and holidays.' })])]), close]),
     tabBar,
     body,
   ]);
@@ -123,18 +123,18 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
   /** A labelled text field bound to a getter and setter. */
   const field = (label: string, get: () => string, set: (v: string) => void, opts: { area?: boolean; max?: number; type?: string; wide?: boolean; placeholder?: string } = {}): HTMLElement => {
     const input = opts.area
-      ? el('textarea', { class: 'al-input', attrs: { rows: '3', maxlength: String(opts.max ?? 1200), placeholder: opts.placeholder ?? '' } })
-      : el('input', { class: 'al-input', attrs: { type: opts.type ?? 'text', maxlength: String(opts.max ?? 60), placeholder: opts.placeholder ?? '', spellcheck: 'false' } });
+      ? el('textarea', { class: 'cb-input', attrs: { rows: '3', maxlength: String(opts.max ?? 1200), placeholder: opts.placeholder ?? '' } })
+      : el('input', { class: 'cb-input', attrs: { type: opts.type ?? 'text', maxlength: String(opts.max ?? 60), placeholder: opts.placeholder ?? '', spellcheck: 'false' } });
     input.value = get();
     input.addEventListener('input', () => {
       set(input.value);
       changed();
       headUpdate();
     });
-    return el('label', { class: `al-field${opts.wide || opts.area ? ' al-wide' : ''}` }, [el('span', { text: label }), input]);
+    return el('label', { class: `cb-field${opts.wide || opts.area ? ' cb-wide' : ''}` }, [el('span', { text: label }), input]);
   };
   const select = (label: string, options: [string, string][], get: () => string, set: (v: string) => void): HTMLElement => {
-    const s = el('select', { class: 'al-input' });
+    const s = el('select', { class: 'cb-input' });
     for (const [v, text] of options) s.append(el('option', { text, attrs: { value: v } }));
     s.value = get();
     s.addEventListener('change', () => {
@@ -142,17 +142,17 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
       changed();
       show(tab);
     });
-    return el('label', { class: 'al-field' }, [el('span', { text: label }), s]);
+    return el('label', { class: 'cb-field' }, [el('span', { text: label }), s]);
   };
   const button = (text: string, click: () => void, primary = false): HTMLButtonElement =>
     el('button', { class: `lc-text-btn${primary ? ' lc-primary' : ''}`, text, attrs: { type: 'button' }, on: { click } });
 
   // Country tab
   const countryTab = (): HTMLElement[] => {
-    const big = flagCanvas(180, 120, country.flag, 'al-flag al-flag-big');
-    const colors = el('div', { class: 'al-colors' });
+    const big = flagCanvas(180, 120, country.flag, 'cb-flag cb-flag-big');
+    const colors = el('div', { class: 'cb-colors' });
     country.flag.colors.forEach((c, i) => {
-      const input = el('input', { class: 'al-color', attrs: { type: 'color', value: c, 'aria-label': `Flag colour ${i + 1}` } });
+      const input = el('input', { class: 'cb-color', attrs: { type: 'color', value: c, 'aria-label': `Flag colour ${i + 1}` } });
       input.addEventListener('input', () => {
         country.flag.colors[i] = input.value;
         paintFlag(big, 180, 120, country.flag);
@@ -174,13 +174,13 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
         host.toast((e as Error).message);
       }
     });
-    const flagBox = el('div', { class: 'al-flagbox' }, [
+    const flagBox = el('div', { class: 'cb-flagbox' }, [
       big,
-      el('div', { class: 'al-flagtools' }, [
+      el('div', { class: 'cb-flagtools' }, [
         select('Pattern', Object.entries(PATTERNS) as [FlagPattern, string][], () => country.flag.pattern, (v) => (country.flag.pattern = v as FlagPattern)),
-        el('label', { class: 'al-field' }, [el('span', { text: 'Colours (the first goes on your town’s flags)' }), colors]),
+        el('label', { class: 'cb-field' }, [el('span', { text: 'Colours (the first goes on your town’s flags)' }), colors]),
         select('Symbol', SYMBOLS.map((s) => [s, s || 'None']), () => country.flag.symbol, (v) => (country.flag.symbol = v)),
-        el('div', { class: 'al-row' }, [
+        el('div', { class: 'cb-row' }, [
           button(country.flag.picture ? 'Change picture' : 'Use a picture', () => file.click()),
           country.flag.picture ? button('Remove picture', () => ((country.flag.picture = ''), changed(), show('country'))) : null,
           file,
@@ -189,7 +189,7 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
     ]);
     return [
       flagBox,
-      el('div', { class: 'al-grid' }, [
+      el('div', { class: 'cb-grid' }, [
         field('Country name', () => country.name, (v) => (country.name = v.trim() || 'My Country')),
         field('Motto', () => country.motto, (v) => (country.motto = v), { max: 120 }),
         field('Leader’s title', () => country.leaderTitle, (v) => (country.leaderTitle = v), { placeholder: 'King, Queen, President…' }),
@@ -220,8 +220,8 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
       (body.querySelector(`[data-city="${city.id}"] input`) as HTMLInputElement | null)?.select();
     }, true);
     const cards = country.cities.map((city) => {
-      const node = el('div', { class: 'al-card', attrs: { 'data-city': city.id } });
-      const name = el('input', { class: 'al-input al-name', attrs: { type: 'text', maxlength: '60', value: city.name, 'aria-label': 'City name' } });
+      const node = el('div', { class: 'cb-card', attrs: { 'data-city': city.id } });
+      const name = el('input', { class: 'cb-input cb-name', attrs: { type: 'text', maxlength: '60', value: city.name, 'aria-label': 'City name' } });
       name.addEventListener('input', () => {
         city.name = name.value.trim() || 'New city';
         changed();
@@ -229,8 +229,8 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
       const where = city.town === here ? 'On this island' : `On ${islandNames[city.town] ?? 'another island'}`;
       const isCapital = country.capital === city.id;
       node.append(
-        el('div', { class: 'al-card-head' }, [name, el('span', { class: isCapital ? 'lc-town-tag' : 'al-muted', text: isCapital ? '★ Capital' : where })]),
-        el('div', { class: 'al-row' }, [
+        el('div', { class: 'cb-card-head' }, [name, el('span', { class: isCapital ? 'lc-town-tag' : 'cb-muted', text: isCapital ? '★ Capital' : where })]),
+        el('div', { class: 'cb-row' }, [
           button('Go there', () => {
             const why = host.goTo(city);
             if (why) host.toast(why);
@@ -264,7 +264,7 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
             );
           }),
         ]),
-        el('div', { class: 'al-grid' }, [
+        el('div', { class: 'cb-grid' }, [
           field('Mayor', () => city.mayor, (v) => (city.mayor = v)),
           field('Founded', () => city.founded, (v) => (city.founded = v)),
           field('Motto', () => city.motto, (v) => (city.motto = v), { max: 120, wide: true }),
@@ -274,9 +274,9 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
       return node;
     });
     return [
-      el('p', { class: 'al-note', text: 'A city is a named place on one of your islands. Build a few houses, look at them, then add a city there. A country can have many cities, close together or on other islands.' }),
-      el('div', { class: 'al-row' }, [add]),
-      ...(cards.length ? cards : [el('p', { class: 'al-empty', text: 'No cities yet.' })]),
+      el('p', { class: 'cb-note', text: 'A city is a named place on one of your islands. Build a few houses, look at them, then add a city there. A country can have many cities, close together or on other islands.' }),
+      el('div', { class: 'cb-row' }, [add]),
+      ...(cards.length ? cards : [el('p', { class: 'cb-empty', text: 'No cities yet.' })]),
     ];
   };
 
@@ -286,27 +286,27 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
     const list = [...country.holidays].sort((a, b) => daysUntil(a.date) - daysUntil(b.date));
     const year = new Date().getFullYear();
     const cards = list.map((h) => {
-      const node = el('div', { class: 'al-card' });
-      const date = el('input', { class: 'al-input', attrs: { type: 'date', 'aria-label': 'Date', value: h.date ? `${year}-${h.date}` : '' } });
+      const node = el('div', { class: 'cb-card' });
+      const date = el('input', { class: 'cb-input', attrs: { type: 'date', 'aria-label': 'Date', value: h.date ? `${year}-${h.date}` : '' } });
       date.addEventListener('change', () => {
         h.date = date.value ? date.value.slice(5) : '';
         changed();
         show('holidays');
       });
-      const name = el('input', { class: 'al-input al-name', attrs: { type: 'text', maxlength: '60', value: h.name, 'aria-label': 'Holiday name' } });
+      const name = el('input', { class: 'cb-input cb-name', attrs: { type: 'text', maxlength: '60', value: h.name, 'aria-label': 'Holiday name' } });
       name.addEventListener('input', () => {
         h.name = name.value.trim() || 'Holiday';
         changed();
       });
       const d = daysUntil(h.date);
       node.append(
-        el('div', { class: 'al-card-head' }, [name, el('span', { class: d === 0 ? 'lc-town-tag' : 'al-muted', text: d === 0 ? 'Today!' : d === Infinity ? 'Pick a date' : `${dateText(h.date)} · in ${d} day${d === 1 ? '' : 's'}` })]),
-        el('div', { class: 'al-grid' }, [
-          el('label', { class: 'al-field' }, [el('span', { text: 'Date (any year)' }), date]),
+        el('div', { class: 'cb-card-head' }, [name, el('span', { class: d === 0 ? 'lc-town-tag' : 'cb-muted', text: d === 0 ? 'Today!' : d === Infinity ? 'Pick a date' : `${dateText(h.date)} · in ${d} day${d === 1 ? '' : 's'}` })]),
+        el('div', { class: 'cb-grid' }, [
+          el('label', { class: 'cb-field' }, [el('span', { text: 'Date (any year)' }), date]),
           select('Where', [['', `All of ${country.name}`], ...country.cities.map((c): [string, string] => [c.id, c.name])], () => h.city, (v) => (h.city = v)),
           field('What people do', () => h.about, (v) => (h.about = v), { max: 300, wide: true, placeholder: 'Parades, feasts, fireworks…' }),
         ]),
-        el('div', { class: 'al-row' }, [
+        el('div', { class: 'cb-row' }, [
           button('Celebrate now', () => (api.close(), party(h)), true),
           button('Delete', () => {
             country.holidays = country.holidays.filter((x) => x !== h);
@@ -318,15 +318,15 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
       return node;
     });
     return [
-      el('p', { class: 'al-note', text: 'On a holiday’s day the game throws a party when it opens.' }),
-      el('div', { class: 'al-row' }, [
+      el('p', { class: 'cb-note', text: 'On a holiday’s day the game throws a party when it opens.' }),
+      el('div', { class: 'cb-row' }, [
         button('Add a holiday', () => {
           country.holidays.push({ id: newId(), name: 'New holiday', date: '', city: '', about: '' });
           changed();
           show('holidays');
         }, true),
       ]),
-      ...(cards.length ? cards : [el('p', { class: 'al-empty', text: 'No holidays yet.' })]),
+      ...(cards.length ? cards : [el('p', { class: 'cb-empty', text: 'No holidays yet.' })]),
     ];
   };
 
@@ -371,7 +371,7 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
     if (!f) return;
     try {
       const read = readCountryFile(await f.text());
-      const ask = el('div', { class: 'al-card al-ask' }, [
+      const ask = el('div', { class: 'cb-card cb-ask' }, [
         el('p', { text: `Open ${read.country.name}? It takes the place of ${country.name} here. Its ${read.islands.length} island${read.islands.length === 1 ? '' : 's'} go into My towns.` }),
         el('div', { class: 'lc-confirm-buttons' }, [
           button('Open it', async () => {
@@ -392,31 +392,31 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
     }
   });
   const saveTab = (): HTMLElement[] => [
-    el('p', { class: 'al-note', text: `Saving keeps everything about ${country.name}: its facts, flag, holidays, cities, and the islands they stand on. Your country is also kept in this browser by itself.` }),
-    el('div', { class: 'al-card' }, [
+    el('p', { class: 'cb-note', text: `Saving keeps everything about ${country.name}: its facts, flag, holidays, cities, and the islands they stand on. Your country is also kept in this browser by itself.` }),
+    el('div', { class: 'cb-card' }, [
       el('h3', { text: 'Download' }),
-      el('p', { class: 'al-muted', text: 'A .json file you can keep, put in Google Drive, or send to a friend.' }),
-      el('div', { class: 'al-row' }, [button('Download country file', async () => saveFile(await pack()), true)]),
+      el('p', { class: 'cb-muted', text: 'A .json file you can keep, put in Google Drive, or send to a friend.' }),
+      el('div', { class: 'cb-row' }, [button('Download country file', async () => saveFile(await pack()), true)]),
     ]),
-    el('div', { class: 'al-card' }, [
+    el('div', { class: 'cb-card' }, [
       el('h3', { text: 'Send to my Gmail' }),
-      el('p', { class: 'al-muted', text: 'On a phone or Chromebook this opens the share sheet: choose Gmail. On a computer it saves the file and opens a new Gmail message to attach it to.' }),
-      el('div', { class: 'al-row' }, [button('Send to Gmail', () => void sendToGmail(), true)]),
+      el('p', { class: 'cb-muted', text: 'On a phone or Chromebook this opens the share sheet: choose Gmail. On a computer it saves the file and opens a new Gmail message to attach it to.' }),
+      el('div', { class: 'cb-row' }, [button('Send to Gmail', () => void sendToGmail(), true)]),
     ]),
-    el('div', { class: 'al-card' }, [
+    el('div', { class: 'cb-card' }, [
       el('h3', { text: 'Open a country file' }),
-      el('p', { class: 'al-muted', text: 'Brings back a country you saved, on this or another computer.' }),
-      el('div', { class: 'al-row' }, [button('Open a country file', () => fileIn.click()), fileIn]),
+      el('p', { class: 'cb-muted', text: 'Brings back a country you saved, on this or another computer.' }),
+      el('div', { class: 'cb-row' }, [button('Open a country file', () => fileIn.click()), fileIn]),
     ]),
 
-    el('p', { class: 'al-muted', html: 'Country Builder is built on <a href="https://littlecity.io/" target="_blank" rel="noopener">Little City</a> by Derek Yao (MIT license).' }),
+    el('p', { class: 'cb-muted', html: 'Country Builder is built on <a href="https://littlecity.io/" target="_blank" rel="noopener">Little City</a> by Derek Yao (MIT license).' }),
   ];
 
   const show = (next: Tab): void => {
     tab = next;
     tabBar.replaceChildren(
       ...TABS.map(([id, text]) =>
-        el('button', { class: `lc-text-btn al-tab${id === tab ? ' lc-primary' : ''}`, text, attrs: { type: 'button', role: 'tab', 'aria-selected': String(id === tab) }, on: { click: () => show(id) } }),
+        el('button', { class: `lc-text-btn cb-tab${id === tab ? ' lc-primary' : ''}`, text, attrs: { type: 'button', role: 'tab', 'aria-selected': String(id === tab) }, on: { click: () => show(id) } }),
       ),
     );
     const scroll = body.scrollTop;
@@ -426,7 +426,7 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
   };
 
   // ── city signs ────────────────────────────────────────────────────────
-  const signs = el('div', { class: 'al-signs', attrs: { 'aria-hidden': 'true' } });
+  const signs = el('div', { class: 'cb-signs', attrs: { 'aria-hidden': 'true' } });
   let signKey = '';
   const signFlag = document.createElement('canvas');
   let signFlagUrl = '';
@@ -451,7 +451,7 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
       ...here.flatMap((c) => {
         const [x, y] = view.worldToScreen([c.at[0], c.at[1] * CELL_H + 1.4, c.at[2]]);
         if (x < -80 || y < -40 || x > w + 80 || y > h + 40) return [];
-        const sign = el('button', { class: `lc-card al-sign${country.capital === c.id ? ' al-capital' : ''}`, attrs: { type: 'button', title: `${c.name}: open its facts` }, on: { click: () => api.open('cities') } }, [
+        const sign = el('button', { class: `lc-card cb-sign${country.capital === c.id ? ' cb-capital' : ''}`, attrs: { type: 'button', title: `${c.name}: open its facts` }, on: { click: () => api.open('cities') } }, [
           el('img', { attrs: { src: signFlagUrl, alt: '' } }),
           el('span', { text: (country.capital === c.id ? '★ ' : '') + c.name }),
         ]);
@@ -462,8 +462,8 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
   };
 
   // ── holiday party ─────────────────────────────────────────────────────
-  const banner = el('div', { class: 'lc-card al-banner', attrs: { hidden: '', role: 'status' } });
-  const confetti = el('div', { class: 'al-confetti', attrs: { 'aria-hidden': 'true' } });
+  const banner = el('div', { class: 'lc-card cb-banner', attrs: { hidden: '', role: 'status' } });
+  const confetti = el('div', { class: 'cb-confetti', attrs: { 'aria-hidden': 'true' } });
   let partyEnd = 0;
   party = (h: Holiday): void => {
     banner.replaceChildren(el('strong', { text: `${daysUntil(h.date) === 0 ? 'Today is' : 'Celebrating'} ${h.name} in ${whereText(country, h)}!` }), ...(h.about ? [el('span', { text: h.about })] : []));
@@ -488,7 +488,7 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
   };
   const checkToday = (): void => {
     const today = holidaysToday(country);
-    const seenKey = `alamara.party.${new Date().toDateString()}`;
+    const seenKey = `country-builder.party.${new Date().toDateString()}`;
     try {
       if (!today.length || sessionStorage.getItem(seenKey)) return;
       sessionStorage.setItem(seenKey, '1');
@@ -503,7 +503,7 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
   badgeUpdate();
   host.changed(country);
 
-  const api: Alamara = {
+  const api: CountryBuilder = {
     els: [signs, badge, banner, confetti, back],
     country: () => country,
     get isOpen() {
