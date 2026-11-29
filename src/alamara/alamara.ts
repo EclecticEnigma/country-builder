@@ -1,4 +1,4 @@
-// Alamara Land, on top of Little City: the player's country. Adds
+// Country Builder, on top of Little City: the player's country. Adds
 //  - a badge under the menu button with the country's flag and name,
 //  - a "My country" sheet: the country's facts and flag, its cities, its
 //    holidays, and saving the whole country (download, or send to Gmail),
@@ -101,7 +101,7 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
   const headFlag = flagCanvas(36, 24, country.flag);
   const headName = el('h2');
   const panel = el('div', { class: 'lc-pop lc-towns al-sheet', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'My country' } }, [
-    el('div', { class: 'lc-towns-head' }, [el('div', { class: 'al-head' }, [headFlag, el('div', {}, [headName, el('small', { text: 'Your country in Alamara Land: its facts, cities and holidays.' })])]), close]),
+    el('div', { class: 'lc-towns-head' }, [el('div', { class: 'al-head' }, [headFlag, el('div', {}, [headName, el('small', { text: 'Your country: its facts, cities and holidays.' })])]), close]),
     tabBar,
     body,
   ]);
@@ -352,7 +352,7 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
     // A phone or a Chromebook can hand the file straight to Gmail through the share sheet.
     if (navigator.canShare?.({ files: [f] })) {
       try {
-        await navigator.share({ files: [f], title: `${country.name} (Alamara Land)`, text: `My country ${country.name}. Open it in Alamara Land: My country, Save, Open a country file.` });
+        await navigator.share({ files: [f], title: `${country.name} (Country Builder)`, text: `My country ${country.name}. Open it in Country Builder: My country, Save, Open a country file.` });
         return;
       } catch (e) {
         if ((e as Error).name === 'AbortError') return;
@@ -360,8 +360,8 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
     }
     // Elsewhere Gmail cannot be handed a file from a web page: the file is saved, and a new email opened to attach it to.
     saveFile(f);
-    const subject = encodeURIComponent(`${country.name}: my Alamara Land country`);
-    const text = encodeURIComponent(`Attach the file ${f.name} from your Downloads folder, then send this to yourself.\n\nTo open it again: Alamara Land, My country, Save, Open a country file.`);
+    const subject = encodeURIComponent(`${country.name}: my Country Builder country`);
+    const text = encodeURIComponent(`Attach the file ${f.name} from your Downloads folder, then send this to yourself.\n\nTo open it again: Country Builder, My country, Save, Open a country file.`);
     window.open(`https://mail.google.com/mail/?view=cm&fs=1&su=${subject}&body=${text}`, '_blank', 'noopener');
     host.toast(`Saved ${f.name}. Attach it to the email that opened.`);
   };
@@ -409,7 +409,7 @@ export function createAlamara(host: CountryHost, view: TownView): Alamara {
       el('div', { class: 'al-row' }, [button('Open a country file', () => fileIn.click()), fileIn]),
     ]),
 
-    el('p', { class: 'al-muted', html: 'Alamara Land is built on <a href="https://littlecity.io/" target="_blank" rel="noopener">Little City</a> by Derek Yao (MIT license).' }),
+    el('p', { class: 'al-muted', html: 'Country Builder is built on <a href="https://littlecity.io/" target="_blank" rel="noopener">Little City</a> by Derek Yao (MIT license).' }),
   ];
 
   const show = (next: Tab): void => {
